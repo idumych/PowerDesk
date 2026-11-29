@@ -24,6 +24,17 @@ preferences keep working.
   `ui_is_dark()` says, and they change as soon as the theme does. Menus that
   open from the bar keep the theme's own look.
 
+## Screenshots
+
+![PowerDesk along the bottom](docs/screenshots/renku-bottom.png)
+
+Along the bottom: the logo, Tracker, StyledEdit and Terminal (two windows),
+then the tray (Renku OS nightly, x86_64).
+
+![PowerDesk in a corner](docs/screenshots/renku-corner.png)
+
+In the top right corner, with the window count beside Terminal.
+
 ## Install
 
 PowerDesk runs on Renku OS only (x86_64 and arm64), nightly hrev60072+1284
