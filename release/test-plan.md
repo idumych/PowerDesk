@@ -54,5 +54,6 @@ The arm64 run does the same checks.
 ## Uninstall
 
 `pkgman uninstall -y powerdesk`, restart. PASS (recorded in the evidence,
-not a gate check): the stock `/system/Deskbar` runs again, through the
-launch file's fallback.
+not a gate check): the pre-uninstall script removed
+`/boot/system/settings/user_launch/powerdesk` and the stock
+`/system/Deskbar` runs again.

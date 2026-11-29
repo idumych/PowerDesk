@@ -41,10 +41,10 @@ pkgman install ./powerdesk-0.1.0-1-x86_64.hpkg     # or -arm64.hpkg
 PowerDesk takes the Deskbar's place from the next login (restart). To go
 back, `pkgman uninstall powerdesk` and restart: the Deskbar returns.
 
-The package installs `/boot/system/settings/user_launch/powerdesk`, which
-makes the Deskbar's launch_daemon job start PowerDesk. The package manager
-keeps that file after an uninstall, so it starts the Deskbar whenever
-PowerDesk isn't installed.
+Installing writes `/boot/system/settings/user_launch/powerdesk`, which makes
+the Deskbar's launch_daemon job start PowerDesk; uninstalling removes it.
+If PowerDesk was removed some other way and the bar is missing, run
+`/system/Deskbar &` in Terminal and delete that file.
 
 ## Build
 

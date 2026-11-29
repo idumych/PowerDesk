@@ -5,9 +5,9 @@
 #   . ~/.cache/haiku-arm64/env.sh && sh packaging/build-hpkg.sh arm64
 #                                         on Linux, with the Renku arm64 cross toolchain
 #
-# From the beos-app-platforms template, with the launch file added: PowerDesk
-# takes the Deskbar's place through a writable launch_daemon file (see
-# packaging/powerdesk.launch).
+# From the beos-app-platforms template, with two package scripts added:
+# PowerDesk takes the Deskbar's place through a launch_daemon file that the
+# post-install script writes and the pre-uninstall script removes.
 set -eu
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
@@ -34,7 +34,7 @@ make ${CROSS:+HAIKU_CROSS=1} LDFLAGS="${LDFLAGS:-} -s"
 # 2. Package tree, relative to /boot/system
 PKG="$ROOT/obj/hpkg-$ARCH"
 rm -rf "$PKG"
-mkdir -p "$PKG/apps" "$PKG/bin" "$PKG/settings/user_launch" "$PKG/data/licenses" \
+mkdir -p "$PKG/apps" "$PKG/bin" "$PKG/data/powerdesk" "$PKG/data/licenses" \
 	"$PKG/data/deskbar/menu/Applications" "$PKG/documentation/packages/$APP_CMD"
 cp "build/$APP_NAME" "$PKG/apps/$APP_NAME"
 if [ -n "$CROSS" ]; then
@@ -46,7 +46,7 @@ else
 fi
 ln -s "../apps/$APP_NAME" "$PKG/bin/$APP_CMD"
 ln -s "../../../../apps/$APP_NAME" "$PKG/data/deskbar/menu/Applications/$DESKBAR_NAME"
-cp packaging/powerdesk.launch "$PKG/settings/user_launch/powerdesk"
+cp -p packaging/launch-install.sh packaging/launch-remove.sh "$PKG/data/powerdesk/"
 cp src/LICENSE "$PKG/data/licenses/Open Tracker License"
 cp README.md LICENSE "$PKG/documentation/packages/$APP_CMD/"
 
@@ -78,8 +78,11 @@ provides		{
 requires		{
 	$REQ
 }
-global-writable-files {
-	"settings/user_launch/powerdesk" keep-old
+post-install-scripts {
+	"data/powerdesk/launch-install.sh"
+}
+pre-uninstall-scripts {
+	"data/powerdesk/launch-remove.sh"
 }
 INFO
 

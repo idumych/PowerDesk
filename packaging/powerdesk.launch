@@ -1,9 +1,0 @@
-# Starts PowerDesk in place of the Deskbar. Installed as a writable file,
-# /boot/system/settings/user_launch/powerdesk, which launch_daemon reads after
-# the system's own jobs. The package manager leaves such files behind on
-# uninstall, so it falls back to the Deskbar when PowerDesk is gone.
-target desktop {
-	service x-vnd.Be-TSKB {
-		launch /bin/sh -c "test -x /boot/system/apps/PowerDesk && exec /boot/system/apps/PowerDesk || exec /system/Deskbar"
-	}
-}
