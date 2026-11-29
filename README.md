@@ -35,6 +35,14 @@ then the tray (Renku OS nightly, x86_64).
 
 In the top right corner, with the window count beside Terminal.
 
+![PowerDesk with rounded corners, light theme](docs/screenshots/renku-rounded-light.png)
+
+![PowerDesk with rounded corners, dark theme](docs/screenshots/renku-rounded-dark.png)
+
+With rounded corners, from Power Renku 7 (Renku Light theme) and Power
+Renku 6 (Expose Air Dark): their compositor has the `B_ROUNDED_WINDOW`
+change. On a stock Renku nightly the bar is square, as above.
+
 ## Install
 
 PowerDesk runs on Renku OS only (x86_64 and arm64), nightly hrev60072+1284
