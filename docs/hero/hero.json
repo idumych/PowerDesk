@@ -1,0 +1,73 @@
+{
+  "name": "PowerDesk",
+  "title": [
+    "The Deskbar,",
+    "modernised."
+  ],
+  "subtitle": [
+    "Renku OS's Deskbar with a modern look,",
+    "floating along the bottom or in a corner."
+  ],
+  "chips": [
+    [
+      "Renku OS",
+      ".hpkg"
+    ],
+    [
+      "x86_64",
+      "arm64"
+    ],
+    [
+      "BDeskbar",
+      "compatible"
+    ]
+  ],
+  "footer": "bottom or corner  ·  rounded  ·  light and dark",
+  "style": "beos",
+  "cards": [
+    {
+      "path": "../screenshots/renku-rounded-dark.png",
+      "caption": "Rounded, dark",
+      "x": 600,
+      "y": 50,
+      "width": 560,
+      "angle": -2
+    },
+    {
+      "path": "../screenshots/renku-rounded-light.png",
+      "caption": "Rounded, light",
+      "x": 610,
+      "y": 250,
+      "width": 400,
+      "angle": 2
+    },
+    {
+      "path": "../screenshots/renku-corner.png",
+      "caption": "In a corner",
+      "crop": [
+        143,
+        8,
+        328,
+        198
+      ],
+      "x": 1060,
+      "y": 225,
+      "width": 190,
+      "angle": 4
+    },
+    {
+      "path": "../screenshots/renku-bottom.png",
+      "caption": "Along the bottom",
+      "crop": [
+        105,
+        52,
+        455,
+        106
+      ],
+      "x": 620,
+      "y": 450,
+      "width": 420,
+      "angle": -2
+    }
+  ]
+}

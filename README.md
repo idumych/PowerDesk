@@ -1,5 +1,7 @@
 # PowerDesk
 
+![PowerDesk: The Deskbar, modernised. Screenshots of the rounded bar in dark and light themes, PowerDesk in a corner and along the bottom](docs/hero.png)
+
 Renku OS's Deskbar with a modern look. It *is* the Deskbar (same signature,
 settings and translations), so `BDeskbar`, tray replicants and the Deskbar
 preferences keep working.
