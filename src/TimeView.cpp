@@ -57,6 +57,9 @@ All rights reserved.
 #include "BarApp.h"
 #include "BarView.h"
 #include "BarWindow.h"
+#ifdef APP_VOS
+#include "DeskbarUtils.h"
+#endif /* APP_VOS */
 #include "StatusView.h"
 #include "CalendarMenuWindow.h"
 #include "StatusView.h"
@@ -258,11 +261,23 @@ TTimeView::MessageReceived(BMessage* message)
 		case kChangeTime:
 		{
 			// launch the time prefs app
+#ifndef APP_VOS
 			be_roster->Launch("application/x-vnd.Haiku-Time");
 			// tell Time preflet to switch to the clock tab
 			BMessenger messenger("application/x-vnd.Haiku-Time");
 			BMessage switchToClock('SlCk');
 			messenger.SendMessage(&switchToClock);
+#else /* APP_VOS */
+			status_t error
+				= be_roster->Launch("application/x-vnd.vos-Time");
+			ShowLaunchAlert("Time preferences", error);
+			if (error == B_OK || error == B_ALREADY_RUNNING) {
+				// tell Time preflet to switch to the clock tab
+				BMessenger messenger("application/x-vnd.vos-Time");
+				BMessage switchToClock('SlCk');
+				messenger.SendMessage(&switchToClock);
+			}
+#endif /* APP_VOS */
 			break;
 		}
 

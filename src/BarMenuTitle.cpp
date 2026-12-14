@@ -125,8 +125,13 @@ TBarMenuTitle::Draw()
 	if (IsSelected()) {
 		// with ZSnake on, the open menu's snake starts here, so the button
 		// takes the selection colour, as BeOS Dano's did
+#ifdef APP_VOS
+		// V\OS's menus have no ZSnake
+		if (false) {
+#else
 		menu_info info;
 		if (get_menu_info(&info) == B_OK && info.zsnake) {
+#endif
 			menu->SetHighColor(ui_color(B_MENU_SELECTED_BACKGROUND_COLOR));
 			menu->FillRect(frame);
 		} else {

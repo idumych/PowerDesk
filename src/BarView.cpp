@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -421,7 +424,11 @@ TBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 
 	BPoint whereScreen = currentMessage->GetPoint("screen_where",
 		ConvertToScreen(where));
+#ifndef APP_VOS
 	BRect screenFrame = (BScreen(Window())).Frame();
+#else /* APP_VOS */
+	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 	bool onScreenEdge = whereScreen.x == screenFrame.left
 		|| whereScreen.x == screenFrame.right
 		|| whereScreen.y == screenFrame.top
@@ -577,7 +584,11 @@ TBarView::PlaceTray(bool vertSwap, bool leftSwap)
 			// move tray right and down to not cover border, resize by same
 			fReplicantTray->MoveTo(2, 0);
 			fReplicantTray->ResizeBy(-2, 0);
+#ifndef APP_VOS
 			BRect screenFrame = (BScreen(Window())).Frame();
+#else /* APP_VOS */
+			BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 			statusLoc.x = screenFrame.right - fDragRegion->Bounds().Width();
 			statusLoc.y = 0;
 		}
@@ -607,7 +618,11 @@ TBarView::PlaceTray(bool vertSwap, bool leftSwap)
 void
 TBarView::PlaceApplicationBar()
 {
+#ifndef APP_VOS
 	BRect screenFrame = (BScreen(Window())).Frame();
+#else /* APP_VOS */
+	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 	if (State() == kMiniState) {
 		if (!fInlineScrollView->IsHidden())
 			fInlineScrollView->Hide();
@@ -961,7 +976,11 @@ TBarView::RaiseDeskbar(bool raise)
 void
 TBarView::HideDeskbar(bool hide)
 {
+#ifndef APP_VOS
 	BRect screenFrame = (BScreen(Window())).Frame();
+#else /* APP_VOS */
+	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 
 	if (hide) {
 		Hide();
@@ -1256,8 +1275,15 @@ TBarView::SendDragMessage(const char* signature, entry_ref* ref)
 		} else if (ref != NULL) {
 			FSLaunchItem((const entry_ref*)ref, (const BMessage*)fDragMessage,
 				true, true);
+#ifndef APP_VOS
 		} else if (signature != NULL && *signature != '\0')
 			roster.Launch(signature, fDragMessage);
+#else /* APP_VOS */
+		} else if (signature != NULL && *signature != '\0') {
+			err = roster.Launch(signature, fDragMessage);
+			ShowLaunchAlert(signature, err);
+		}
+#endif /* APP_VOS */
 	}
 
 	return err;

@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -104,9 +107,15 @@ DumpItem(DeskbarItemInfo* item)
 {
 	printf("is addon: %i, id: %" B_PRId32 "\n", item->isAddOn, item->id);
 	printf("entry_ref:  %" B_PRIdDEV ", %" B_PRIdINO ", %s\n",
+#ifndef APP_VOS
 		item->entryRef.device, item->entryRef.directory, item->entryRef.name);
 	printf("node_ref:  %" B_PRIdDEV ", %" B_PRIdINO "\n", item->nodeRef.device,
 		item->nodeRef.node);
+#else /* APP_VOS */
+		item->entryRef.vdevice(), item->entryRef.vdirectory(), item->entryRef.name);
+	printf("node_ref:  %" B_PRIdDEV ", %" B_PRIdINO "\n", item->nodeRef.vdevice(),
+		item->nodeRef.vnode());
+#endif /* APP_VOS */
 }
 
 
@@ -468,7 +477,11 @@ TReplicantTray::ShowHideTime()
 	static_cast<TBarApp*>(be_app)->Settings()->showClock = showClock;
 
 	// Send a message to Time preferences telling it to update
+#ifndef APP_VOS
 	BMessenger messenger("application/x-vnd.Haiku-Time");
+#else /* APP_VOS */
+	BMessenger messenger("application/x-vnd.vos-Time");
+#endif /* APP_VOS */
 	BMessage message(kShowHideTime);
 	message.AddBool("showClock", showClock);
 	messenger.SendMessage(&message);
@@ -587,10 +600,16 @@ TReplicantTray::HandleEntryUpdate(BMessage* message)
 	switch (opcode) {
 		case B_ENTRY_MOVED:
 		{
+#ifndef APP_VOS
 			entry_ref ref;
 			ino_t todirectory;
 			ino_t node;
+#else /* APP_VOS */
+			entry_ref toDir;
+			node_ref node;
+#endif /* APP_VOS */
 			const char* name;
+#ifndef APP_VOS
 			if (message->FindString("name", &name) == B_OK
 				&& message->FindInt64("from directory", &(ref.directory))
 					== B_OK
@@ -605,6 +624,13 @@ TReplicantTray::HandleEntryUpdate(BMessage* message)
 				// change the directory reference to
 				// the new directory
 				MoveItem(&ref, todirectory);
+#else /* APP_VOS */
+			if (message->FindNodeRef("virtual:node", &node) == B_OK
+				&& message->FindRef("virtual:to directory", &toDir) == B_OK
+				&& message->FindString("name", &name) == B_OK) {
+				entry_ref entry(toDir.vdevice(), toDir.vdirectory(), name);
+				MoveItem(&entry, toDir.vdirectory());
+#endif /* APP_VOS */
 			}
 			break;
 		}
@@ -613,8 +639,12 @@ TReplicantTray::HandleEntryUpdate(BMessage* message)
 		{
 			// entry was rm'd from the device
 			node_ref nodeRef;
+#ifndef APP_VOS
 			if (message->FindInt32("device", &(nodeRef.device)) == B_OK
 				&& message->FindInt64("node", &(nodeRef.node)) == B_OK) {
+#else /* APP_VOS */
+			if (message->FindNodeRef("virtual:node", &nodeRef) == B_OK) {
+#endif /* APP_VOS */
 				DeskbarItemInfo* item = DeskbarItemFor(nodeRef);
 				if (item == NULL)
 					break;
@@ -716,9 +746,13 @@ TReplicantTray::AddItem(int32 id, node_ref nodeRef, BEntry& entry, bool isAddOn)
 	item->isAddOn = isAddOn;
 
 	if (entry.GetRef(&item->entryRef) != B_OK) {
+#ifndef APP_VOS
 		item->entryRef.device = -1;
 		item->entryRef.directory = -1;
 		item->entryRef.name = NULL;
+#else /* APP_VOS */
+		item->entryRef.unset();
+#endif /* APP_VOS */
 	}
 	item->nodeRef = nodeRef;
 
@@ -745,7 +779,11 @@ TReplicantTray::UnloadAddOn(node_ref* nodeRef, dev_t* device, bool which,
 			continue;
 
 		if ((which && nodeRef != NULL && item->nodeRef == *nodeRef)
+#ifndef APP_VOS
 			|| (device != NULL && item->nodeRef.device == *device)) {
+#else /* APP_VOS */
+			|| (device != NULL && item->nodeRef.device() == *device)) {
+#endif /* APP_VOS */
 
 			if (device != NULL && be_roster->IsRunning(&item->entryRef))
 				continue;
@@ -809,9 +847,15 @@ TReplicantTray::MoveItem(entry_ref* ref, ino_t toDirectory)
 			continue;
 
 		if (strcmp(item->entryRef.name, ref->name) == 0
+#ifndef APP_VOS
 			&& item->entryRef.device == ref->device
 			&& item->entryRef.directory == ref->directory) {
 			item->entryRef.directory = toDirectory;
+#else /* APP_VOS */
+			&& item->entryRef.device() == ref->device()
+			&& item->entryRef.directory() == ref->directory()) {
+			item->entryRef = entry_ref(ref->vdevice(), toDirectory, ref->name);
+#endif /* APP_VOS */
 			break;
 		}
 	}

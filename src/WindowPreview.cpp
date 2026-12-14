@@ -28,8 +28,12 @@ namespace BPrivate {
 	status_t keep_window_previews(bool keep) __attribute__((weak));
 }
 
+#ifdef APP_VOS
+static const uint32 kRoundedWindow = 0;	// as in BarWindow.cpp
+#else
 // B_ROUNDED_WINDOW, until Renku's headers have it (as in BarWindow.cpp)
 static const uint32 kRoundedWindow = 0x20000000;
+#endif
 
 static const uint32 kMsgShow = 'pvsh';
 static const uint32 kMsgRefresh = 'pvrf';
@@ -209,6 +213,10 @@ TPreviewView::SetWindows(const BList* team, const BBitmap* icon)
 void
 TPreviewView::Refresh()
 {
+#ifdef APP_VOS
+	// V\OS's app_server has no window previews: the icons stay.
+	return;
+#else
 	if (BPrivate::get_window_preview == NULL)
 		return;
 
@@ -224,6 +232,7 @@ TPreviewView::Refresh()
 			card.shown = true;
 		}
 	}
+#endif
 }
 
 

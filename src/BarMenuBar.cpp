@@ -69,6 +69,7 @@ const float kLogoFill = 0.85f;
 // match the artwork in icons.rdef.
 const float kWordmarkLogoAspect = 22.658f / 4.782f;
 const float kMarkLogoAspect = 14.164f / 7.7374f;
+const float kVosLogoAspect = 1.0f;	// V\OS's atom fills a square canvas
 
 
 //	#pragma mark - TSeparatorItem
@@ -380,6 +381,10 @@ TBarMenuBar::FetchTeamIcon()
 int32
 TBarMenuBar::_DeskbarMenuIconID() const
 {
+#ifdef APP_VOS
+	// V\OS has one logo, the atom, for every layout and theme.
+	return R_VosLogoBitmap;
+#endif
 	// The wordmark needs the wide menu of the vertical, expanded layout.
 	// Every other layout is too narrow for it and shows the mark instead.
 	const bool wordmark = fBarView->Vertical() && !fBarView->MiniState()
@@ -405,7 +410,8 @@ TBarMenuBar::_UpdateDeskbarMenuIcon(float width, float height)
 
 	// Fit the logo inside the menu. GetVectorIcon() scales the icon canvas
 	// by the bitmap's width, so the bitmap takes the logo's own shape.
-	const float aspect = wordmark ? kWordmarkLogoAspect : kMarkLogoAspect;
+	const float aspect = id == R_VosLogoBitmap ? kVosLogoAspect
+		: wordmark ? kWordmarkLogoAspect : kMarkLogoAspect;
 	const float iconHeight
 		= floorf(std::min(height, width / aspect) * kLogoFill
 			* (wordmark ? 1.0f : 0.7f));

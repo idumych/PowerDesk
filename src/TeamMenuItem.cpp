@@ -58,6 +58,9 @@ All rights reserved.
 #include "Look.h"
 #include "BarMenuBar.h"
 #include "BarView.h"
+#ifdef APP_VOS
+#include "DeskbarUtils.h"
+#endif /* APP_VOS */
 #include "ExpandoMenuBar.h"
 #include "ResourceSet.h"
 #include "ShowHideMenuItem.h"
@@ -176,7 +179,12 @@ TTeamMenuItem::HandleMouseDown(BPoint where)
 	} else if ((modifiers & B_SHIFT_KEY) == 0
 		&& (buttons & B_TERTIARY_MOUSE_BUTTON) != 0) {
 		// launch new team
+#ifndef APP_VOS
 		be_roster->Launch(Signature());
+#else /* APP_VOS */
+		status_t error = be_roster->Launch(Signature());
+		ShowLaunchAlert(Signature(), error);
+#endif /* APP_VOS */
 		return true;
 	} else if ((modifiers & B_CONTROL_KEY) != 0) {
 		// control click - show all/hide all shortcut

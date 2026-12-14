@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -41,20 +44,44 @@ All rights reserved.
 #include <string.h>
 
 #include <AppFileInfo.h>
+#ifdef APP_VOS
+#include <Alert.h>
+#include <Catalog.h>
+#endif /* APP_VOS */
 #include <Debug.h>
 #include <Directory.h>
+#ifdef APP_VOS
+#include <Entry.h>
+#endif /* APP_VOS */
 #include <FilePanel.h>
 #include <FindDirectory.h>
 #include <List.h>
 #include <Mime.h>
 #include <NodeInfo.h>
+#ifdef APP_VOS
+#include <Path.h>
+#include <Roster.h>
+#endif /* APP_VOS */
 #include <Screen.h>
+#ifdef APP_VOS
+#include <String.h>
+#endif /* APP_VOS */
 #include <SymLink.h>
 #include <Window.h>
 
+#ifdef APP_VOS
+#include <libroot/libroot_private.h>
+
+#endif /* APP_VOS */
 #include "BarMenuBar.h"
 
 
+#ifdef APP_VOS
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "BarApp"
+
+
+#endif /* APP_VOS */
 const char* const kDeskbarMenuEntriesFileName = "menu_entries";
 
 static const char* const kDeskbarDirectoryName = "deskbar";
@@ -131,4 +158,51 @@ GetDeskbarDataDirectory(BPath& _path)
 		return error;
 
 	return _path.Append(kDeskbarDirectoryName);
+#ifdef APP_VOS
+}
+
+
+void
+ShowLaunchAlert(const char* signature, status_t error)
+{
+	if (error == B_OK || error == B_ALREADY_RUNNING)
+		return;
+
+	// prefer the app's file name over its signature in the alert
+	const char* name = signature;
+	BPath path;
+	app_info info;
+	if (signature != NULL
+		&& be_roster->GetAppInfo(signature, &info) == B_OK) {
+		name = info.ref.name;
+		BEntry entry(&info.ref, true);
+		entry.GetPath(&path);
+	}
+
+	BString text;
+	if (error == B_MISSING_LIBRARY && path.Path() != NULL) {
+		char loaderError[256];
+		if (__loader_check_binary(path.Path(), loaderError,
+				sizeof(loaderError)) == B_MISSING_LIBRARY
+			&& loaderError[0] != '\0') {
+			text = B_TRANSLATE("Could not launch \"%name\" "
+				"(Missing library: %library).");
+			text.ReplaceFirst("%library", loaderError);
+		}
+	}
+
+	if (text.Length() == 0) {
+		text = B_TRANSLATE("Could not launch \"%name\" (%error).");
+		text.ReplaceFirst("%error", strerror(error));
+	}
+
+	if (name == NULL)
+		name = B_TRANSLATE("<unknown>");
+	text.ReplaceFirst("%name", name);
+
+	BAlert* alert = new BAlert("", text.String(), B_TRANSLATE("OK"), NULL,
+		NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	alert->SetFlags(alert->Flags() | B_CLOSE_ON_ESCAPE);
+	alert->Go();
+#endif /* APP_VOS */
 }

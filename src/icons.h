@@ -11,5 +11,6 @@ enum {
 	R_WindowHiddenSwitchIcon = 24,
 	R_WordmarkLogoBitmap = 25,
 	R_WordmarkLogoDarkBitmap = 26,
-	R_MarkLogoDarkBitmap = 27
+	R_MarkLogoDarkBitmap = 27,
+	R_VosLogoBitmap = 28		// src/vos/logo.rdef, V\OS builds only
 };

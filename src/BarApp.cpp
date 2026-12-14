@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -40,6 +43,9 @@ All rights reserved.
 #include <strings.h>
 
 #include <AppFileInfo.h>
+#ifdef APP_VOS
+#include <Alert.h>
+#endif /* APP_VOS */
 #include <Autolock.h>
 #include <Bitmap.h>
 #include <Catalog.h>
@@ -48,6 +54,10 @@ All rights reserved.
 #include <Directory.h>
 #include <Dragger.h>
 #include <File.h>
+#ifdef APP_VOS
+#include <LaunchDaemonDefs.h>
+#include <kernel/util/KMessage.h>
+#endif /* APP_VOS */
 #include <FindDirectory.h>
 #include <IconUtils.h>
 #include <Locale.h>
@@ -73,6 +83,12 @@ All rights reserved.
 #include "icons.h"
 
 
+#ifdef APP_VOS
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "BarApp"
+
+
+#endif /* APP_VOS */
 BLocker TBarApp::sSubscriberLock;
 BList TBarApp::sBarTeamInfoList;
 BList TBarApp::sWindowIconCache;
@@ -198,7 +214,11 @@ TBarApp::QuitRequested()
 void
 TBarApp::SaveSettings()
 {
+#ifndef APP_VOS
 	if (fSettingsFile->InitCheck() == B_OK) {
+#else /* APP_VOS */
+	if (fSettingsFile != NULL && fSettingsFile->InitCheck() == B_OK) {
+#endif /* APP_VOS */
 		fSettingsFile->Seek(0, SEEK_SET);
 		BMessage prefs;
 		prefs.AddBool("vertical", fSettings.vertical);
@@ -231,7 +251,11 @@ TBarApp::SaveSettings()
 		prefs.Flatten(fSettingsFile);
 	}
 
+#ifndef APP_VOS
 	if (fClockSettingsFile->InitCheck() == B_OK) {
+#else /* APP_VOS */
+	if (fClockSettingsFile != NULL && fClockSettingsFile->InitCheck() == B_OK) {
+#endif /* APP_VOS */
 		fClockSettingsFile->Seek(0, SEEK_SET);
 		BMessage prefs;
 		prefs.AddBool("showSeconds", fClockSettings.showSeconds);
@@ -698,8 +722,69 @@ TBarApp::MessageReceived(BMessage* message)
 			break;
 
 		case kSuspendSystem:
+#ifndef APP_VOS
 			// TODO: Call BRoster?
+#else /* APP_VOS */
+		case kHibernateSystem:
+		{
+			BRoster roster;
+			BRoster::Private rosterPrivate(roster);
+			status_t error = message->what == kSuspendSystem
+				? rosterPrivate.Suspend()
+				: rosterPrivate.Hibernate();
+			if (error != B_OK)
+				fprintf(stderr, "Sleep request failed: %s\n",
+					strerror(error));
 			break;
+		}
+
+		case kLockScreen:
+		{
+			// Ask janus to lock; it checks for a password, locks
+			// app_server and starts the unlock app.
+			port_id janus = find_port("system:launch_daemon");
+			if (janus < 0) {
+				BAlert* alert = new BAlert(B_TRANSLATE("Lock screen"),
+					B_TRANSLATE("V\\OS screen locking is unavailable "
+						"(janus is not running)."),
+					B_TRANSLATE("OK"));
+				alert->Go();
+				break;
+			}
+			BPrivate::KMessage req(BPrivate::B_JANUS_LOCK_SESSION);
+			BPrivate::KMessage reply;
+			status_t error = req.SendTo(janus, -1, &reply, 2000000LL,
+				2000000LL, getpid());
+			if (error != B_OK || reply.What() != (uint32)B_OK) {
+				bool cannotLock
+					= reply.What() == (uint32)B_NOT_ALLOWED;
+				const char* text = cannotLock
+					? B_TRANSLATE("The screen can only be locked by an "
+						"account with a password. This account has none, "
+						"or this is the live session.")
+					: B_TRANSLATE("Could not lock the screen.");
+				BAlert* alert = new BAlert(B_TRANSLATE("Lock screen"),
+					text, B_TRANSLATE("OK"));
+				alert->Go();
+			}
+			break;
+		}
+
+		case kLogOutUser:
+		{
+			// Same path as shut down and restart: the registrar quits the
+			// apps with the status window, then asks janus to end the
+			// session.
+			BRoster roster;
+			BRoster::Private rosterPrivate(roster);
+			status_t error = rosterPrivate.LogOut(false);
+			if (error != B_OK)
+				fprintf(stderr, "Log out failed: %s\n", strerror(error));
+#endif /* APP_VOS */
+			break;
+#ifdef APP_VOS
+		}
+#endif /* APP_VOS */
 
 		case kRebootSystem:
 		case kShutdownSystem:
@@ -816,6 +901,10 @@ TBarApp::Unsubscribe(const BMessenger &subscriber)
 BBitmap*
 TBarApp::FetchTeamIcon(team_id team, int32 size)
 {
+#ifdef APP_VOS
+	// Called from the Switcher's thread while AddTeam() hands barInfo->icon
+	// to the subscribers; leave that pointer alone.
+#endif /* APP_VOS */
 	BAutolock autolock(sSubscriberLock);
 	if (!autolock.IsLocked())
 		return NULL;
@@ -824,6 +913,7 @@ TBarApp::FetchTeamIcon(team_id team, int32 size)
 	for (int32 i = 0; i < teamCount; i++) {
 		BarTeamInfo* barInfo = (BarTeamInfo*)sBarTeamInfoList.ItemAt(i);
 		if (barInfo->teams->HasItem((void*)(addr_t)team)) {
+#ifndef APP_VOS
 			_CacheTeamIcon(barInfo, size);
 			BBitmap* icon = barInfo->icon;
 
@@ -834,6 +924,10 @@ TBarApp::FetchTeamIcon(team_id team, int32 size)
 				barInfo->icon = barInfo->iconCache[index];
 			}
 
+#else /* APP_VOS */
+			BBitmap* icon = NULL;
+			_CacheTeamIcon(barInfo, size, &icon);
+#endif /* APP_VOS */
 			return icon;
 		}
 	}
@@ -889,10 +983,31 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 		return;
 	}
 
+#ifndef APP_VOS
 	BAutolock autolock(sSubscriberLock);
 	if (!autolock.IsLocked())
 		return;
+#else /* APP_VOS */
+	std::vector<PendingSend> pending;
+	{
+		BAutolock autolock(sSubscriberLock);
+		if (!autolock.IsLocked())
+			return;
 
+		_AddTeamLocked(team, flags, sig, ref, pending);
+	}
+
+	_SendAll(pending);
+}
+#endif /* APP_VOS */
+
+#ifdef APP_VOS
+
+void
+TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
+	entry_ref* ref, std::vector<PendingSend>& pending)
+{
+#endif /* APP_VOS */
 	// have we already seen this team, is this another instance of
 	// a known app?
 	BarTeamInfo* multiLaunchTeam = NULL;
@@ -909,6 +1024,7 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 		multiLaunchTeam->teams->AddItem((void*)(addr_t)team);
 
 		int32 subsCount = sSubscribers.CountItems();
+#ifndef APP_VOS
 		if (subsCount > 0) {
 			BMessage message(kAddTeam);
 			message.AddInt32("team", team);
@@ -916,6 +1032,15 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 
 			for (int32 i = 0; i < subsCount; i++)
 				((BMessenger*)sSubscribers.ItemAt(i))->SendMessage(&message);
+#else /* APP_VOS */
+		for (int32 i = 0; i < subsCount; i++) {
+			PendingSend send;
+			send.target = *(BMessenger*)sSubscribers.ItemAt(i);
+			send.message.what = kAddTeam;
+			send.message.AddInt32("team", team);
+			send.message.AddString("sig", multiLaunchTeam->sig);
+			pending.push_back(send);
+#endif /* APP_VOS */
 		}
 		return;
 	}
@@ -927,6 +1052,20 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 		name = ref->name;
 	}
 
+#ifdef APP_VOS
+	// X clients run through an interpreter (java, python) have the
+	// interpreter as app file: the entry's own name is the type's description.
+	if (strncasecmp(sig, "application/x-vnd.vos-x-", 24) == 0) {
+		BMimeType sigMime(sig);
+		char description[B_MIME_TYPE_LENGTH];
+		if (sigMime.InitCheck() == B_OK
+			&& sigMime.GetShortDescription(description) == B_OK
+			&& description[0] != '\0') {
+			name = description;
+		}
+	}
+
+#endif /* APP_VOS */
 	BarTeamInfo* barInfo = new BarTeamInfo(new BList(), flags, strdup(sig),
 		strdup(name.String()));
 	_CacheTeamIcon(barInfo);
@@ -934,6 +1073,7 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 	sBarTeamInfoList.AddItem(barInfo);
 
 	int32 subsCount = sSubscribers.CountItems();
+#ifndef APP_VOS
 	if (subsCount > 0) {
 		for (int32 i = 0; i < subsCount; i++) {
 			BMessenger* messenger = (BMessenger*)sSubscribers.ItemAt(i);
@@ -953,6 +1093,25 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 
 			messenger->SendMessage(&message);
 		}
+#else /* APP_VOS */
+	for (int32 i = 0; i < subsCount; i++) {
+		PendingSend send;
+		send.target = *(BMessenger*)sSubscribers.ItemAt(i);
+		send.message.what = B_SOME_APP_LAUNCHED;
+
+		BList* tList = new BList(*(barInfo->teams));
+		send.message.AddPointer("teams", tList);
+
+		BBitmap* icon = new BBitmap(barInfo->icon);
+		ASSERT(icon);
+
+		send.message.AddPointer("icon", icon);
+
+		send.message.AddInt32("flags", static_cast<int32>(barInfo->flags));
+		send.message.AddString("name", barInfo->name);
+		send.message.AddString("sig", barInfo->sig);
+		pending.push_back(send);
+#endif /* APP_VOS */
 	}
 }
 
@@ -960,15 +1119,32 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 void
 TBarApp::RemoveTeam(team_id team)
 {
+#ifndef APP_VOS
 	BAutolock autolock(sSubscriberLock);
 	if (!autolock.IsLocked())
 		return;
+#else /* APP_VOS */
+	std::vector<PendingSend> pending;
+	{
+		BAutolock autolock(sSubscriberLock);
+		if (!autolock.IsLocked())
+			return;
 
+		int32 teamCount = sBarTeamInfoList.CountItems();
+		for (int32 i = 0; i < teamCount; i++) {
+			BarTeamInfo* barInfo = (BarTeamInfo*)sBarTeamInfoList.ItemAt(i);
+			if (!barInfo->teams->HasItem((void*)(addr_t)team))
+				continue;
+#endif /* APP_VOS */
+
+#ifndef APP_VOS
 	int32 teamCount = sBarTeamInfoList.CountItems();
 	for (int32 i = 0; i < teamCount; i++) {
 		BarTeamInfo* barInfo = (BarTeamInfo*)sBarTeamInfoList.ItemAt(i);
 		if (barInfo->teams->HasItem((void*)(addr_t)team)) {
+#endif /* ! APP_VOS */
 			int32 subsCount = sSubscribers.CountItems();
+#ifndef APP_VOS
 			if (subsCount > 0) {
 				BMessage message((barInfo->teams->CountItems() == 1)
 					? B_SOME_APP_QUIT : kRemoveTeam);
@@ -978,15 +1154,46 @@ TBarApp::RemoveTeam(team_id team)
 					BMessenger* messenger = (BMessenger*)sSubscribers.ItemAt(i);
 					messenger->SendMessage(&message);
 				}
+#else /* APP_VOS */
+			for (int32 j = 0; j < subsCount; j++) {
+				PendingSend send;
+				send.target = *(BMessenger*)sSubscribers.ItemAt(j);
+				send.message.what = barInfo->teams->CountItems() == 1
+					? B_SOME_APP_QUIT : kRemoveTeam;
+				send.message.AddInt32("team", team);
+				pending.push_back(send);
+#endif /* APP_VOS */
 			}
 
 			barInfo->teams->RemoveItem((void*)(addr_t)team);
+#ifndef APP_VOS
 			if (barInfo->teams->CountItems() < 1) {
+#else /* APP_VOS */
+			if (barInfo->teams->CountItems() < 1)
+#endif /* APP_VOS */
 				delete (BarTeamInfo*)sBarTeamInfoList.RemoveItem(i);
+#ifndef APP_VOS
 				return;
 			}
+#else /* APP_VOS */
+			break;
+#endif /* APP_VOS */
 		}
 	}
+#ifdef APP_VOS
+
+	_SendAll(pending);
+}
+
+
+// Sent with the subscriber lock released: a subscriber whose port is full
+// may itself be waiting for that lock (the Switcher in FetchTeamIcon()).
+void
+TBarApp::_SendAll(std::vector<PendingSend>& pending)
+{
+	for (size_t i = 0; i < pending.size(); i++)
+		pending[i].target.SendMessage(&pending[i].message);
+#endif /* APP_VOS */
 }
 
 
@@ -1066,22 +1273,50 @@ TBarApp::_CacheTeamIcon(BarTeamInfo* barInfo)
 	if (barInfo == NULL)
 		return B_BAD_VALUE;
 
+#ifndef APP_VOS
 	return _CacheTeamIcon(barInfo, fSettings.iconSize);
+#else /* APP_VOS */
+	BBitmap* icon = NULL;
+	status_t status = _CacheTeamIcon(barInfo, fSettings.iconSize, &icon);
+	if (status == B_OK)
+		barInfo->icon = icon;
+	return status;
+#endif /* APP_VOS */
 }
 
 
 status_t
+#ifndef APP_VOS
 TBarApp::_CacheTeamIcon(BarTeamInfo* barInfo, int32 size)
+#else /* APP_VOS */
+TBarApp::_CacheTeamIcon(BarTeamInfo* barInfo, int32 size, BBitmap** _icon)
+#endif /* APP_VOS */
 {
+#ifndef APP_VOS
 	if (barInfo == NULL || size < kMinimumIconSize)
+#else /* APP_VOS */
+	if (barInfo == NULL || _icon == NULL || size < kMinimumIconSize)
+#endif /* APP_VOS */
 		return B_BAD_VALUE;
 
 	// icon index based on icon size
 	const int32 index = (size - kMinimumIconSize) / kIconSizeInterval;
 
+#ifdef APP_VOS
+	// Bounds check to prevent array overflow
+	if (index < 0 || index >= kIconCacheCount) {
+		return B_BAD_VALUE;
+	}
+
+#endif /* APP_VOS */
 	// first look in the icon cache
+#ifndef APP_VOS
 	barInfo->icon = barInfo->iconCache[index];
 	if (barInfo->icon != NULL)
+#else /* APP_VOS */
+	*_icon = barInfo->iconCache[index];
+	if (*_icon != NULL)
+#endif /* APP_VOS */
 		return B_OK;
 
 	int32 composed = be_control_look->ComposeIconSize(size).IntegerWidth() + 1;
@@ -1095,18 +1330,37 @@ TBarApp::_CacheTeamIcon(BarTeamInfo* barInfo, int32 size)
 		BFile file(&appInfo.ref, B_READ_ONLY);
 		BAppFileInfo appMime(&file);
 		if (appMime.GetIcon(icon, (icon_size)size) == B_OK) {
+#ifndef APP_VOS
 			barInfo->iconCache[index] = barInfo->icon = icon;
+#else /* APP_VOS */
+			barInfo->iconCache[index] = *_icon = icon;
+#endif /* APP_VOS */
 
 			return B_OK;
 		}
 	}
 
+#ifdef APP_VOS
+	// no icon on the app file, try the signature's type
+	BMimeType sigMime(barInfo->sig);
+	if (sigMime.InitCheck() == B_OK
+		&& sigMime.GetIcon(icon, (icon_size)size) == B_OK) {
+		barInfo->iconCache[index] = *_icon = icon;
+
+		return B_OK;
+	}
+
+#endif /* APP_VOS */
 	// couldn't find the app icon
 	// fetch the generic 3 boxes icon and cache it
 	BMimeType defaultAppMime;
 	defaultAppMime.SetTo(B_APP_MIME_TYPE);
 	if (defaultAppMime.GetIcon(icon, (icon_size)size) == B_OK) {
+#ifndef APP_VOS
 		barInfo->iconCache[index] = barInfo->icon = icon;
+#else /* APP_VOS */
+		barInfo->iconCache[index] = *_icon = icon;
+#endif /* APP_VOS */
 
 		return B_OK;
 	}
@@ -1128,7 +1382,11 @@ TBarApp::_CacheTeamIcon(BarTeamInfo* barInfo, int32 size)
 			iconBits[i] = B_TRANSPARENT_MAGIC_CMAP8;
 	}
 
+#ifndef APP_VOS
 	barInfo->iconCache[index] = barInfo->icon = icon;
+#else /* APP_VOS */
+	barInfo->iconCache[index] = *_icon = icon;
+#endif /* APP_VOS */
 
 	return B_OK;
 }
@@ -1208,7 +1466,11 @@ BarTeamInfo::BarTeamInfo(const BarTeamInfo &info)
 	flags(info.flags),
 	sig(strdup(info.sig)),
 	name(strdup(info.name)),
+#ifndef APP_VOS
 	icon(new BBitmap(*info.icon))
+#else /* APP_VOS */
+	icon(info.icon != NULL && info.icon->IsValid() ? new BBitmap(*info.icon) : NULL)
+#endif /* APP_VOS */
 {
 	_Init();
 }
@@ -1247,7 +1509,11 @@ WindowIconCache::WindowIconCache(int32 id, BBitmap* icon)
 WindowIconCache::WindowIconCache(const WindowIconCache &cache)
 	:
 	id(cache.id),
+#ifndef APP_VOS
 	icon(new BBitmap(*cache.icon))
+#else /* APP_VOS */
+	icon(cache.icon != NULL && cache.icon->IsValid() ? new BBitmap(*cache.icon) : NULL)
+#endif /* APP_VOS */
 {
 	_Init();
 }

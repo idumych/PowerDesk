@@ -14,6 +14,19 @@
 class BView;
 
 
+#ifdef APP_VOS
+// VitruvianOS 0.7 has no ui_is_dark() yet (VitruvianOS/Vitruvian#354): the
+// same test as Renku's, under its own name so it can't clash with V\OS's.
+static inline bool
+desk_ui_is_dark()
+{
+	return ui_color(B_PANEL_TEXT_COLOR).Brightness()
+		> ui_color(B_PANEL_BACKGROUND_COLOR).Brightness();
+}
+#define ui_is_dark desk_ui_is_dark
+#endif
+
+
 /*!	The bar's colours, from the running theme's menu colours, with the
 	theme's highlight colour as the accent; ui_is_dark() decides which way
 	its shades go. Menus that open from the bar keep the theme's look.

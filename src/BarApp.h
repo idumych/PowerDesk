@@ -38,6 +38,10 @@ All rights reserved.
 
 #include <Server.h>
 
+#ifdef APP_VOS
+#include <vector>
+
+#endif /* APP_VOS */
 #include "BarSettings.h"
 
 
@@ -65,6 +69,11 @@ const uint32 kShutDown = 'ShDn';
 const uint32 kShutdownSystem = 301;
 const uint32 kRebootSystem = 302;
 const uint32 kSuspendSystem = 304;
+#ifdef APP_VOS
+const uint32 kLogOutUser = 305;
+const uint32 kHibernateSystem = 306;
+const uint32 kLockScreen = 307;
+#endif /* APP_VOS */
 
 // icon size constants
 const int32 kIconPadding = B_USE_SMALL_SPACING;
@@ -175,7 +184,22 @@ private:
 
 			void					ResizeTeamIcons();
 			status_t				_CacheTeamIcon(BarTeamInfo* barInfo);
+#ifndef APP_VOS
 			status_t				_CacheTeamIcon(BarTeamInfo* barInfo, int32 size);
+#else /* APP_VOS */
+			status_t				_CacheTeamIcon(BarTeamInfo* barInfo, int32 size,
+										BBitmap** _icon);
+
+			struct PendingSend {
+				BMessenger			target;
+				BMessage			message;
+			};
+
+			void					_AddTeamLocked(team_id team, uint32 flags,
+										const char* sig, entry_ref* ref,
+										std::vector<PendingSend>& pending);
+	static	void					_SendAll(std::vector<PendingSend>& pending);
+#endif /* APP_VOS */
 			status_t				_CacheWindowIcon(WindowIconCache* winCache);
 
 private:

@@ -635,6 +635,30 @@ void
 TExpandoMenuBar::AddTeam(BList* team, BBitmap* icon, char* name,
 	char* signature)
 {
+#ifdef APP_VOS
+	// A launch notice can arrive after a snapshot rebuild already listed the
+	// app. Merge instead of listing it twice.
+	int32 existing = CountItems();
+	for (int32 i = 0; i < existing; i++) {
+		TTeamMenuItem* known = dynamic_cast<TTeamMenuItem*>(ItemAt(i));
+		if (known == NULL || strcasecmp(known->Signature(), signature) != 0)
+			continue;
+
+		if (team != NULL) {
+			for (int32 j = 0; j < team->CountItems(); j++) {
+				void* id = team->ItemAt(j);
+				if (!known->Teams()->HasItem(id))
+					known->Teams()->AddItem(id);
+			}
+		}
+		delete team;
+		delete icon;
+		free(name);
+		free(signature);
+		return;
+	}
+
+#endif /* APP_VOS */
 	TTeamMenuItem* item = new TTeamMenuItem(team, icon, name, signature);
 
 	desk_settings* settings = static_cast<TBarApp*>(be_app)->Settings();
@@ -891,7 +915,11 @@ TExpandoMenuBar::CheckForSizeOverrunVertical()
 	if (Window() == NULL || !Vertical())
 		return false;
 
+#ifndef APP_VOS
 	return Window()->Frame().bottom > (BScreen(Window())).Frame().bottom;
+#else /* APP_VOS */
+	return Window()->Frame().bottom > BScreen(B_MAIN_SCREEN_ID).Frame().bottom;
+#endif /* APP_VOS */
 
 }
 
@@ -917,7 +945,11 @@ TExpandoMenuBar::CheckForSizeOverrunHorizontal()
 float
 TExpandoMenuBar::MaxHorizontalWidth()
 {
+#ifndef APP_VOS
 	return (BScreen(Window())).Frame().Width()
+#else /* APP_VOS */
+	return BScreen(B_MAIN_SCREEN_ID).Frame().Width()
+#endif /* APP_VOS */
 		- fBarView->DragRegion()->Frame().Width() - 1
 		- fBarView->BarMenuBar()->Frame().Width();
 }
@@ -933,7 +965,11 @@ TExpandoMenuBar::SizeWindow(int32 delta)
 	if (fBarView == NULL || Window() == NULL)
 		return;
 
+#ifndef APP_VOS
 	BRect screenFrame = (BScreen(Window())).Frame();
+#else /* APP_VOS */
+	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 	fBarView->SizeWindow(screenFrame);
 	fBarView->PositionWindow(screenFrame);
 

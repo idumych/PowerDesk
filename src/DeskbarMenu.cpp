@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -43,7 +46,13 @@ All rights reserved.
 #include <Locale.h>
 #include <Menu.h>
 #include <MenuItem.h>
+#ifdef APP_VOS
+#include <MimeType.h>
+#endif /* APP_VOS */
 #include <Roster.h>
+#ifdef APP_VOS
+#include <RosterPrivate.h>
+#endif /* APP_VOS */
 
 #include "BarApp.h"
 #include "BarView.h"
@@ -296,6 +305,22 @@ B_TRANSLATE_MARK_VOID("About this system")
 
 	AddSeparatorItem();
 
+#ifdef APP_VOS
+	B_TRANSLATE_MARK_VOID("Lock screen");
+
+	item = new BMenuItem(B_TRANSLATE_NOCOLLECT("Lock screen"),
+		new BMessage(kLockScreen));
+	item->SetEnabled(!dragging);
+	item->SetTarget(be_app);
+	AddItem(item);
+
+	item = new BMenuItem(B_TRANSLATE("Log out"),
+		new BMessage(kLogOutUser));
+	item->SetEnabled(!dragging);
+	item->SetTarget(be_app);
+	AddItem(item);
+
+#endif /* APP_VOS */
 	BMenu* shutdownMenu = new BMenu(B_TRANSLATE("Shutdown" B_UTF8_ELLIPSIS));
 
 	item = new BMenuItem(B_TRANSLATE("Power off"),
@@ -308,12 +333,39 @@ B_TRANSLATE_MARK_VOID("About this system")
 	item->SetEnabled(!dragging);
 	shutdownMenu->AddItem(item);
 
-	B_TRANSLATE_MARK_VOID("Suspend");
+#ifdef APP_VOS
+	// Suspend/Hibernate only when logind can actually do them.
+	// No confirmation; nothing in the session quits.
+	BRoster roster;
+	BRoster::Private rosterPrivate(roster);
+	bool canSuspend = false;
+	bool canHibernate = false;
+	rosterPrivate.CanSuspend(&canSuspend);
+	rosterPrivate.CanHibernate(&canHibernate);
 
-#ifdef APM_SUPPORT
+#endif /* APP_VOS */
+	B_TRANSLATE_MARK_VOID("Suspend");
+#ifdef APP_VOS
+	B_TRANSLATE_MARK_VOID("Hibernate");
+#endif /* APP_VOS */
+
+#ifdef APP_VOS
+	if (canSuspend) {
+#elif defined(APM_SUPPORT)
 	if (_kapm_control_(APM_CHECK_ENABLED) == B_OK) {
+#endif
+#if defined(APP_VOS) || defined(APM_SUPPORT)
 		item = new BMenuItem(B_TRANSLATE_NOCOLLECT("Suspend"),
 			new BMessage(kSuspendSystem));
+		item->SetEnabled(!dragging);
+		shutdownMenu->AddItem(item);
+	}
+#endif
+#ifdef APP_VOS
+
+	if (canHibernate) {
+		item = new BMenuItem(B_TRANSLATE_NOCOLLECT("Hibernate"),
+			new BMessage(kHibernateSystem));
 		item->SetEnabled(!dragging);
 		shutdownMenu->AddItem(item);
 	}
@@ -380,8 +432,15 @@ TDeskbarMenu::ResetTargets()
 				case kResizeTeamIcons:
 				case kSortRunningApps:
 				case kTrackerFirst:
+#ifdef APP_VOS
+				case kLockScreen:
+				case kLogOutUser:
+#endif /* APP_VOS */
 				case kRebootSystem:
 				case kSuspendSystem:
+#ifdef APP_VOS
+				case kHibernateSystem:
+#endif /* APP_VOS */
 				case kShutdownSystem:
 				case kRealignReplicants:
 				case kShowHideTime:
@@ -575,6 +634,17 @@ TRecentsMenu::AddRecents(int32 count)
 					|| appInfo.GetSignature(signature) != B_OK)
 					continue;
 
+#ifdef APP_VOS
+				// Foreign programs: the launcher's title, not the file name.
+				BString name(model.Name());
+				char title[B_MIME_TYPE_LENGTH];
+				if (strncasecmp(signature, "application/x-vnd.vos-x-", 24) == 0
+					&& BMimeType(signature).GetShortDescription(title) == B_OK
+					&& title[0] != '\0') {
+					name = title;
+				}
+
+#endif /* APP_VOS */
 				ModelMenuItem* item = NULL;
 				BMessage doc;
 				be_roster->GetRecentDocuments(&doc, 1, NULL, signature);
@@ -584,14 +654,22 @@ TRecentsMenu::AddRecents(int32 count)
 				if (doc.CountNames(B_REF_TYPE) > 0) {
 					// create recents menu that will contain the recent docs of
 					// this app
+#ifndef APP_VOS
 					TRecentsMenu* docs = new TRecentsMenu(model.Name(),
+#else /* APP_VOS */
+					TRecentsMenu* docs = new TRecentsMenu(name.String(),
+#endif /* APP_VOS */
 						fBarView, kRecentAppDocuments, signature, &ref);
 					docs->SetTypesList(TypesList());
 					docs->SetTarget(Target());
 
 					item = new ModelMenuItem(&model, docs);
 				} else
+#ifndef APP_VOS
 					item = new ModelMenuItem(&model, model.Name(), NULL);
+#else /* APP_VOS */
+					item = new ModelMenuItem(&model, name.String(), NULL);
+#endif /* APP_VOS */
 
 				if (item) {
 					// add refs-message so that the recent app can be launched

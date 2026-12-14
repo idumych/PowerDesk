@@ -1,4 +1,5 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
  * Copyright 2012, Haiku, Inc.
  * Distributed under the terms of the MIT License.
  *
@@ -22,7 +23,25 @@
 
 
 const int kDefaultScrollStep = 19;
+#ifndef APP_VOS
 const int kScrollerDimension = 12;
+#else /* APP_VOS */
+
+// Scroller geometry helpers to make the math more readable elsewhere.
+static float
+scroller_dimension()
+{
+	return ceilf(be_plain_font->Size());
+}
+
+
+static BSize
+scroller_arrow_size(bool vertical)
+{
+	const float span = scroller_dimension() - 2;
+	return vertical ? BSize(span, span / 2) : BSize(span / 2, span);
+}
+#endif /* APP_VOS */
 
 
 class ScrollArrow : public BView {
@@ -134,9 +153,18 @@ UpScrollArrow::Draw(BRect updateRect)
 	FillRect(Bounds(), B_SOLID_LOW);
 
 	float middle = Bounds().right / 2;
+#ifndef APP_VOS
 	FillTriangle(BPoint(middle, (kScrollerDimension / 2) - 3),
 		BPoint(middle + 5, (kScrollerDimension / 2) + 2),
 		BPoint(middle - 5, (kScrollerDimension / 2) + 2));
+#else /* APP_VOS */
+	const float center = scroller_dimension() / 2;
+
+	BPoint triangle[3];
+	BControlLook::GetArrowShape(BPoint(middle, center),
+		scroller_arrow_size(true), BControlLook::B_UP_ARROW, triangle);
+	FillTriangle(triangle[0], triangle[1], triangle[2]);
+#endif /* APP_VOS */
 }
 
 
@@ -199,9 +227,18 @@ DownScrollArrow::Draw(BRect updateRect)
 	FillRect(frame, B_SOLID_LOW);
 
 	float middle = Bounds().right / 2;
+#ifndef APP_VOS
 	FillTriangle(BPoint(middle, frame.bottom - (kScrollerDimension / 2) + 3),
 		BPoint(middle + 5, frame.bottom - (kScrollerDimension / 2) - 2),
 		BPoint(middle - 5, frame.bottom - (kScrollerDimension / 2) - 2));
+#else /* APP_VOS */
+	const float center = frame.bottom - scroller_dimension() / 2;
+
+	BPoint triangle[3];
+	BControlLook::GetArrowShape(BPoint(middle, center),
+		scroller_arrow_size(true), BControlLook::B_DOWN_ARROW, triangle);
+	FillTriangle(triangle[0], triangle[1], triangle[2]);
+#endif /* APP_VOS */
 }
 
 
@@ -263,9 +300,18 @@ LeftScrollArrow::Draw(BRect updateRect)
 	FillRect(Bounds(), B_SOLID_LOW);
 
 	float middle = Bounds().bottom / 2;
+#ifndef APP_VOS
 	FillTriangle(BPoint((kScrollerDimension / 2) - 3, middle),
 		BPoint((kScrollerDimension / 2) + 2, middle + 5),
 		BPoint((kScrollerDimension / 2) + 2, middle - 5));
+#else /* APP_VOS */
+	const float center = scroller_dimension() / 2;
+
+	BPoint triangle[3];
+	BControlLook::GetArrowShape(BPoint(center, middle),
+		scroller_arrow_size(false), BControlLook::B_LEFT_ARROW, triangle);
+	FillTriangle(triangle[0], triangle[1], triangle[2]);
+#endif /* APP_VOS */
 }
 
 
@@ -327,9 +373,18 @@ RightScrollArrow::Draw(BRect updateRect)
 	FillRect(frame, B_SOLID_LOW);
 
 	float middle = Bounds().bottom / 2;
+#ifndef APP_VOS
 	FillTriangle(BPoint(kScrollerDimension / 2 + 3, middle),
 		BPoint(kScrollerDimension / 2 - 2, middle + 5),
 		BPoint(kScrollerDimension / 2 - 2, middle - 5));
+#else /* APP_VOS */
+	const float center = scroller_dimension() / 2;
+
+	BPoint triangle[3];
+	BControlLook::GetArrowShape(BPoint(center, middle),
+		scroller_arrow_size(false), BControlLook::B_RIGHT_ARROW, triangle);
+	FillTriangle(triangle[0], triangle[1], triangle[2]);
+#endif /* APP_VOS */
 }
 
 
@@ -446,10 +501,18 @@ TInlineScrollView::AttachScrollers()
 	if (HasScrollers()) {
 		if (fOrientation == B_VERTICAL) {
 			fScrollLimit = fTarget->Bounds().Height()
+#ifndef APP_VOS
 				- (frame.Height() - 2 * kScrollerDimension);
+#else /* APP_VOS */
+				- (frame.Height() - 2 * scroller_dimension());
+#endif /* APP_VOS */
 		} else {
 			fScrollLimit = fTarget->Bounds().Width()
+#ifndef APP_VOS
 				- (frame.Width() - 2 * kScrollerDimension);
+#else /* APP_VOS */
+				- (frame.Width() - 2 * scroller_dimension());
+#endif /* APP_VOS */
 		}
 
 		if (fScrollValue > fScrollLimit) {
@@ -471,40 +534,73 @@ TInlineScrollView::AttachScrollers()
 		if (fBeginScrollArrow == NULL) {
 			fBeginScrollArrow = new UpScrollArrow(
 				BRect(frame.left, frame.top, frame.right,
+#ifndef APP_VOS
 					kScrollerDimension - 1));
+#else /* APP_VOS */
+					scroller_dimension() - 1));
+#endif /* APP_VOS */
 			AddChild(fBeginScrollArrow);
 		}
 
 		if (fEndScrollArrow == NULL) {
 			fEndScrollArrow = new DownScrollArrow(
+#ifndef APP_VOS
 				BRect(0, frame.bottom - 2 * kScrollerDimension + 1, frame.right,
 					frame.bottom - kScrollerDimension));
+#else /* APP_VOS */
+				BRect(0, frame.bottom - 2 * scroller_dimension() + 1, frame.right,
+					frame.bottom - scroller_dimension()));
+#endif /* APP_VOS */
 			fTarget->AddChild(fEndScrollArrow);
 		}
 
+#ifndef APP_VOS
 		fTarget->MoveBy(0, kScrollerDimension);
+#else /* APP_VOS */
+		fTarget->MoveBy(0, scroller_dimension());
+#endif /* APP_VOS */
 
 		fScrollLimit = fTarget->Bounds().Height()
+#ifndef APP_VOS
 			- (frame.Height() - 2 * kScrollerDimension);
+#else /* APP_VOS */
+			- (frame.Height() - 2 * scroller_dimension());
+#endif /* APP_VOS */
 	} else {
 		if (fBeginScrollArrow == NULL) {
 			fBeginScrollArrow = new LeftScrollArrow(
 				BRect(frame.left, frame.top,
+#ifndef APP_VOS
 					frame.left + kScrollerDimension - 1, frame.bottom));
+#else /* APP_VOS */
+					frame.left + scroller_dimension() - 1, frame.bottom));
+#endif /* APP_VOS */
 			AddChild(fBeginScrollArrow);
 		}
 
 		if (fEndScrollArrow == NULL) {
 			fEndScrollArrow = new RightScrollArrow(
+#ifndef APP_VOS
 				BRect(frame.right - 2 * kScrollerDimension + 1, frame.top,
+#else /* APP_VOS */
+				BRect(frame.right - 2 * scroller_dimension() + 1, frame.top,
+#endif /* APP_VOS */
 					frame.right, frame.bottom));
 			fTarget->AddChild(fEndScrollArrow);
 		}
 
+#ifndef APP_VOS
 		fTarget->MoveBy(kScrollerDimension, 0);
+#else /* APP_VOS */
+		fTarget->MoveBy(scroller_dimension(), 0);
+#endif /* APP_VOS */
 
 		fScrollLimit = fTarget->Bounds().Width()
+#ifndef APP_VOS
 			- (frame.Width() - 2 * kScrollerDimension);
+#else /* APP_VOS */
+			- (frame.Width() - 2 * scroller_dimension());
+#endif /* APP_VOS */
 	}
 
 	fBeginScrollArrow->SetEnabled(false);
@@ -536,9 +632,17 @@ TInlineScrollView::DetachScrollers()
 		// We don't remember the position where the last scrolling
 		// ended, so scroll back to the beginning.
 		if (fOrientation == B_VERTICAL)
+#ifndef APP_VOS
 			fTarget->MoveBy(0, -kScrollerDimension);
+#else /* APP_VOS */
+			fTarget->MoveBy(0, -scroller_dimension());
+#endif /* APP_VOS */
 		else
+#ifndef APP_VOS
 			fTarget->MoveBy(-kScrollerDimension, 0);
+#else /* APP_VOS */
+			fTarget->MoveBy(-scroller_dimension(), 0);
+#endif /* APP_VOS */
 
 		fTarget->ScrollTo(0, 0);
 		fScrollValue = 0;

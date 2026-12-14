@@ -1,4 +1,7 @@
 /*
+ * Copyright 2026, Dario Casalinuovo. All rights reserved.
+ */
+/*
 Open Tracker License
 
 Terms and Conditions
@@ -36,8 +39,13 @@ All rights reserved.
 
 #include "BarWindow.h"
 
+#ifdef APP_VOS
+// V\OS's app_server doesn't round windows: the bar stays square.
+static const uint32 kRoundedWindow = 0;
+#else
 // B_ROUNDED_WINDOW, until Renku's headers have it
 static const uint32 kRoundedWindow = 0x20000000;
+#endif
 
 #include <stdio.h>
 
@@ -125,6 +133,7 @@ TBarWindow::MenusBeginning()
 	entry_ref ref;
 	BEntry entry;
 
+#ifndef APP_VOS
 	if (GetDeskbarSettingsDirectory(path) == B_OK
 		&& path.Append(kDeskbarMenuEntriesFileName) == B_OK
 		&& entry.SetTo(path.Path(), true) == B_OK
@@ -138,6 +147,46 @@ TBarWindow::MenusBeginning()
 		&& entry.GetRef(&ref) == B_OK) {
 		sDeskbarMenu->SetNavDir(&ref);
 	} else {
+#else /* APP_VOS */
+
+	bool found = false;
+
+	// Try settings directory first
+	status_t settingsErr = GetDeskbarSettingsDirectory(path);
+	if (settingsErr == B_OK) {
+		status_t appendErr = path.Append(kDeskbarMenuEntriesFileName);
+		if (appendErr == B_OK) {
+			status_t setErr = entry.SetTo(path.Path(), true);
+			if (setErr == B_OK && entry.Exists()) {
+				status_t refErr = entry.GetRef(&ref);
+				if (refErr == B_OK) {
+					sDeskbarMenu->SetNavDir(&ref);
+					found = true;
+				}
+			}
+		}
+	}
+
+	if (!found) {
+		// Try data directory
+		status_t dataErr = GetDeskbarDataDirectory(path);
+		if (dataErr == B_OK) {
+			status_t appendErr = path.Append(kDeskbarMenuEntriesFileName);
+			if (appendErr == B_OK) {
+				status_t setErr = entry.SetTo(path.Path(), true);
+				if (setErr == B_OK && entry.Exists()) {
+					status_t refErr = entry.GetRef(&ref);
+					if (refErr == B_OK) {
+						sDeskbarMenu->SetNavDir(&ref);
+						found = true;
+					}
+				}
+			}
+		}
+	}
+
+	if (!found) {
+#endif /* APP_VOS */
 		//	this really should never happen
 		TRESPASS();
 		return;
@@ -308,7 +357,11 @@ TBarWindow::WorkspaceActivated(int32 workspace, bool active)
 	if (active && !(fBarView->ExpandoState() && fBarView->Vertical()))
 		fBarView->UpdatePlacement();
 	else {
+#ifndef APP_VOS
 		BRect screenFrame = (BScreen(fBarView->Window())).Frame();
+#else /* APP_VOS */
+		BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 		fBarView->SizeWindow(screenFrame);
 		fBarView->PositionWindow(screenFrame);
 		fBarView->Invalidate();
@@ -683,7 +736,11 @@ TBarWindow::IsShowingMenu() const
 void
 TBarWindow::SetSizeLimits()
 {
+#ifndef APP_VOS
 	BRect screenFrame = (BScreen(this)).Frame();
+#else /* APP_VOS */
+	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
+#endif /* APP_VOS */
 	bool setToHiddenSize = fBarApp->Settings()->autoHide
 		&& fBarView->IsHidden() && !fBarView->DragRegion()->IsDragging();
 

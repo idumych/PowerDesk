@@ -52,5 +52,9 @@ void AddRefsToDeskbarMenu(const BMessage* m, entry_ref* subdirectory);
 status_t GetDeskbarSettingsDirectory(BPath& _path, bool create = false);
 status_t GetDeskbarDataDirectory(BPath& _path);
 
+#ifdef APP_VOS
+void ShowLaunchAlert(const char* signature, status_t error);
+
+#endif /* APP_VOS */
 
 #endif	/* DB_UTILS_H */

@@ -38,6 +38,10 @@ All rights reserved.
 
 #include <float.h>
 #include <stdlib.h>
+#ifdef APP_VOS
+
+#include "AccessibilitySettings.h"
+#endif /* APP_VOS */
 #include <strings.h>
 
 #include <Bitmap.h>
@@ -230,6 +234,11 @@ static const int32 kTeamIconSize = 48;
 
 static const int32 kWindowScrollSteps = 3;
 
+#ifdef APP_VOS
+// Legacy Haiku keycode (hybrid space, key <= 0x7f); not an evdev code.
+static const int32 kBacktickKey = 0x11;
+
+#endif /* APP_VOS */
 
 
 //	#pragma mark -
@@ -599,7 +608,11 @@ TSwitchManager::MessageReceived(BMessage* message)
 						int32 key = 0;
 						message->FindInt32("key", &key);
 
+#ifndef APP_VOS
 						Process((modifiers & B_SHIFT_KEY) == 0, key == 0x11);
+#else /* APP_VOS */
+						Process((modifiers & B_SHIFT_KEY) == 0, key == kBacktickKey);
+#endif /* APP_VOS */
 					}
 				}
 			} else
@@ -696,7 +709,11 @@ TSwitchManager::MainEntry(BMessage* message)
 			// Must be a multiple of the delay used above
 	}
 
+#ifndef APP_VOS
 	Process((modifierKeys & B_SHIFT_KEY) == 0, key == 0x11);
+#else /* APP_VOS */
+	Process((modifierKeys & B_SHIFT_KEY) == 0, key == kBacktickKey);
+#endif /* APP_VOS */
 }
 
 
@@ -784,7 +801,11 @@ TSwitchManager::QuickSwitch(BMessage* message)
 	if (message->FindInt32("team", &team) == B_OK) {
 		bool forward = (modifiers & B_SHIFT_KEY) == 0;
 
+#ifndef APP_VOS
 		if (key == 0x11) {
+#else /* APP_VOS */
+		if (key == kBacktickKey) {
+#endif /* APP_VOS */
 			// TODO: add the same switch logic we have for apps!
 			SwitchWindow(team, forward, true);
 		} else {
@@ -1914,6 +1935,22 @@ TIconView::KeyDown(const char* /*bytes*/, int32 /*numBytes*/)
 void
 TIconView::AnimateIcon(const BBitmap* start, const BBitmap* end)
 {
+#ifdef APP_VOS
+	if (accessibility_reduce_motion_enabled()) {
+		// Draw the end icon without the morph animation.
+		BRect destRect = fOffBitmap->Bounds();
+		fOffBitmap->Lock();
+		fOffView->SetDrawingMode(B_OP_COPY);
+		fOffView->FillRect(fOffView->Bounds());
+		fOffView->SetDrawingMode(B_OP_ALPHA);
+		fOffView->DrawBitmap(end, end->Bounds());
+		fOffView->Sync();
+		DrawBitmap(fOffBitmap, destRect);
+		fOffBitmap->Unlock();
+		return;
+	}
+
+#endif /* APP_VOS */
 	BRect centerRect(fManager->CenterRect());
 	BRect bounds = Bounds();
 	float off = 0;
@@ -2002,10 +2039,19 @@ TIconView::Update(int32 previous, int32 current,
 	BList* groupList = fManager->GroupList();
 	ASSERT(groupList);
 
+#ifdef APP_VOS
+	bool reduceMotion = accessibility_reduce_motion_enabled();
+
+#endif /* APP_VOS */
 	// animate shrinking previously centered icon
 	TTeamGroup* previousGroup = (TTeamGroup*)groupList->ItemAt(previous);
 	ASSERT(previousGroup);
+#ifndef APP_VOS
 	AnimateIcon(previousGroup->LargeIcon(), previousGroup->SmallIcon());
+#else /* APP_VOS */
+	if (!reduceMotion)
+		AnimateIcon(previousGroup->LargeIcon(), previousGroup->SmallIcon());
+#endif /* APP_VOS */
 
 	int32 nslots = abs(previousSlot - currentSlot);
 	int32 stepSize = fManager->ScrollStep();
@@ -2029,7 +2075,12 @@ TIconView::Update(int32 previous, int32 current,
 	fAutoScrolling = true;
 	while (total < (nslots * fManager->SlotSize())) {
 		ScrollBy(scrollValue, 0);
+#ifndef APP_VOS
 		snooze(1000);
+#else /* APP_VOS */
+		if (!reduceMotion)
+			snooze(1000);
+#endif /* APP_VOS */
 		total += stepSize;
 		Window()->UpdateIfNeeded();
 	}
