@@ -5,8 +5,8 @@
     "modernised."
   ],
   "subtitle": [
-    "Renku OS's Deskbar with a modern look,",
-    "floating along the bottom or in a corner."
+    "The Deskbar of Renku OS and VitruvianOS",
+    "with a modern look, along the bottom or in a corner."
   ],
   "chips": [
     [
@@ -14,15 +14,15 @@
       ".hpkg"
     ],
     [
-      "x86_64",
-      "arm64"
+      "VitruvianOS",
+      ".deb"
     ],
     [
       "BDeskbar",
       "compatible"
     ]
   ],
-  "footer": "bottom or corner  ·  rounded  ·  light and dark",
+  "footer": "bottom or corner  \u00b7  rounded  \u00b7  light and dark",
   "style": "beos",
   "cards": [
     {
@@ -56,13 +56,13 @@
       "angle": 4
     },
     {
-      "path": "../screenshots/renku-bottom.png",
-      "caption": "Along the bottom",
+      "path": "../screenshots/vos-bottom.png",
+      "caption": "On VitruvianOS",
       "crop": [
-        105,
-        52,
-        455,
-        106
+        72,
+        41,
+        487,
+        101
       ],
       "x": 620,
       "y": 450,
