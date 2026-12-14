@@ -5,10 +5,10 @@ name: deb
 # runners, against the link-time SDK tools/vos-sdk/make-sdk.sh unpacks from V\OS's own debs.
 # Run it by hand before a release (gh workflow run deb.yml --ref <branch>) and test that
 # artifact; on a v* tag it attaches the .debs to the release only if none are attached yet.
+# Manual only: PowerDesk ships the amd64 .deb, not arm64 (untested), so a tag
+# run would attach a file that isn't released; attach the tested one by hand.
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: write

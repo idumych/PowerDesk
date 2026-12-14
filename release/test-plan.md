@@ -2,10 +2,11 @@
 
 PowerDesk replaces the Deskbar, so it can't be started next to it like an
 ordinary app, and it needs Renku (Tracker's private API, `ui_is_dark()`).
-The x86_64 package is tested on a Renku nightly in QEMU/KVM
-(`~/VMs/powerdesk-renku`, SSH alias `powerdesk-renku`), the arm64 package on
-Renku's arm64 nightly in emulated QEMU. Haiku R1/beta6 can't install it
-(the package requires `haiku >= r1~beta6_hrev60072_1284`).
+The x86_64 package is tested on a stock Renku nightly in QEMU/KVM (the
+`renku-test` VM), the arm64 package on Renku's arm64 nightly in emulated QEMU
+(a fresh image each run: RenkuOS/Source#480), the `.deb` on VitruvianOS 0.7
+(`vos-test`). Haiku R1/beta6 can't install it (the package requires
+`haiku >= r1~beta6_hrev60072_1284`).
 
 ## Fixtures
 
@@ -41,8 +42,11 @@ is running.
    `x-vnd.Be-TSKB <the launch line>`. PASS: it names
    `/boot/system/apps/PowerDesk` and the running team is that file.
 2. `bottom`: on a fresh install the Deskbar settings put the bar along the
-   bottom (the Renku default) or in a corner. Switch it to the bottom with
-   `hey Deskbar set Location to bottom` if needed. PASS: the shot's bottom
+   bottom or in a corner. Move it to the bottom through the public API,
+   `BDeskbar().SetLocation(B_DESKBAR_BOTTOM)` (a ten-line helper built on the
+   test machine), or with Deskbar preferences' location control where nothing
+   can be built (arm64). `hey Deskbar …` can't do it: hey finds no app called
+   Deskbar (it's PowerDesk), and the Deskbar has no scriptable Location. PASS: the shot's bottom
    rows hold the bar (OCR `<p>-screen.txt`), which floats: the bottom 8
    pixel rows at the centre of the screen are desktop colour, not bar.
 3. `tray`: the time shows in the bar (OCR of the tray reads a time like
@@ -50,6 +54,17 @@ is running.
    `Applications` and `Shutdown`).
 
 The arm64 run does the same checks.
+
+## VitruvianOS
+
+The same checks, adapted: `install` is `apt install`; `attrs` reads
+`user.beos.BEOS:APP_SIG` with getfattr; `launch` and `replaces-deskbar` check
+that `/system/apps/Deskbar` links to PowerDesk (janus_session starts the
+Deskbar from there before `/system/Deskbar`) and that the running Deskbar is
+`/system/apps/PowerDesk`, after a reboot; `log-clean` greps the journal since
+boot. `quit` passes when the process ends: VitruvianOS's session restarts the
+Deskbar only after a crash or an error exit, so start it again afterwards.
+Uninstall: `apt purge powerdesk`, reboot, and `/system/Deskbar` runs again.
 
 ## Uninstall
 
