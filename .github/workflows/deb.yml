@@ -4,7 +4,7 @@ name: deb
 # (VitruvianOS 0.7's userland, glibc 2.41) on GitHub's ubuntu-24.04 / ubuntu-24.04-arm
 # runners, against the link-time SDK tools/vos-sdk/make-sdk.sh unpacks from V\OS's own debs.
 # Run it by hand before a release (gh workflow run deb.yml --ref <branch>) and test that
-# artifact; on a v* tag it attaches the .debs to the release only if none are attached yet.
+# artifact. It never runs on a tag (below).
 # Manual only: PowerDesk ships the amd64 .deb, not arm64 (untested), so a tag
 # run would attach a file that isn't released; attach the tested one by hand.
 on:
