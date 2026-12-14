@@ -62,10 +62,13 @@ class TBarMenuTitle;
 class TTeamMenuItem;
 
 
+class TWindowPreview;
+
 class TExpandoMenuBar : public BMenuBar {
 public:
 							TExpandoMenuBar(menu_layout layout,
 								TBarView* barView = NULL);
+	virtual					~TExpandoMenuBar();
 
 	virtual	void			AllAttached();
 	virtual	void			AttachedToWindow();
@@ -114,6 +117,8 @@ private:
 
 			void			_FinishedDrag(bool invoke = false);
 
+			void			_ShowPreview(TTeamMenuItem* item);
+
 			bool			CheckForSizeOverrunVertical();
 			bool			CheckForSizeOverrunHorizontal();
 
@@ -131,6 +136,7 @@ private:
 			BMenuItem*		fLastMousedOverItem;
 			BMenuItem*		fLastClickedItem;
 			bigtime_t		fLastClickTime;
+			TWindowPreview*	fPreview;
 			BList			fTeamList;
 
 	static	bool			sDoMonitor;

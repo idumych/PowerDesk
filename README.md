@@ -15,6 +15,15 @@ preferences keep working.
   square, a divider, the applications as 32 pixel icons on roomy buttons with
   a dot for each window (up to three), and the tray with the time over the
   date.
+- **Clicking an application** with one window brings it up, and clicking it
+  again minimises it, as on macOS; with several windows it opens the window
+  list. A right-click opens Hide all, Show all and Close all.
+- **Live previews**: resting the pointer on an application shows its windows
+  as they are, ten times a second, a playing video included, in a panel
+  beside the bar. The pictures come from Renku's compositor
+  (`BPrivate::get_window_preview()`); where it has none to give — a window
+  minimised before the first preview, or a system without the change — the
+  application's icon stands in.
 - **Floating**: in a corner and along the bottom the bar floats 8 pixels off
   the screen's edges. Menus that open from it stay classic.
 - **Rounded corners** come from Renku's compositor, when it rounds windows:

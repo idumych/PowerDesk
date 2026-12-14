@@ -68,6 +68,7 @@ All rights reserved.
 #include "StatusView.h"
 #include "TeamMenu.h"
 #include "TeamMenuItem.h"
+#include "WindowPreview.h"
 #include "WindowMenu.h"
 #include "WindowMenuItem.h"
 
@@ -92,10 +93,18 @@ TExpandoMenuBar::TExpandoMenuBar(menu_layout layout, TBarView* barView)
 	fPreviousDragTargetItem(NULL),
 	fLastMousedOverItem(NULL),
 	fLastClickedItem(NULL),
-	fLastClickTime(0)
+	fLastClickTime(0),
+	fPreview(NULL)
 {
 	SetItemMargins(0.0f, 0.0f, 0.0f, 0.0f);
 	SetFont(be_plain_font);
+}
+
+
+TExpandoMenuBar::~TExpandoMenuBar()
+{
+	if (fPreview != NULL && fPreview->Lock())
+		fPreview->Quit();
 }
 
 
@@ -249,6 +258,8 @@ TExpandoMenuBar::MessageReceived(BMessage* message)
 void
 TExpandoMenuBar::MouseDown(BPoint where)
 {
+	_ShowPreview(NULL);
+
 	if (fBarView == NULL || fBarView->Dragging())
 		return BMenuBar::MouseDown(where);
 
@@ -365,6 +376,7 @@ TExpandoMenuBar::MouseMoved(BPoint where, uint32 code, const BMessage* message)
 			if (item == NULL) {
 				fLastMousedOverItem = NULL;
 				SetToolTip((const char*)NULL);
+				_ShowPreview(NULL);
 			} else if (item != fLastMousedOverItem) {
 				if ((static_cast<TBarApp*>(be_app)->HideLabels()
 						&& teamItem != NULL)
@@ -374,8 +386,10 @@ TExpandoMenuBar::MouseMoved(BPoint where, uint32 code, const BMessage* message)
 					SetToolTip((const char*)NULL);
 
 				fLastMousedOverItem = item;
+				_ShowPreview(teamItem);
 			}
-		}
+		} else
+			_ShowPreview(NULL);
 
 		BMenuBar::MouseMoved(where, code, message);
 		return;
@@ -1100,6 +1114,26 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 		snooze(150000);
 	}
 	return B_OK;
+}
+
+
+/*!	Brings the live pictures of \a item's windows up beside it, or takes the
+	panel away when there is no application under the pointer.
+*/
+void
+TExpandoMenuBar::_ShowPreview(TTeamMenuItem* item)
+{
+	if (item == NULL || fBarView == NULL || fBarView->Dragging()) {
+		if (fPreview != NULL)
+			fPreview->HideNow();
+		return;
+	}
+
+	if (fPreview == NULL)
+		fPreview = new TWindowPreview();
+
+	fPreview->ShowFor(item->Teams(), item->Icon(),
+		ConvertToScreen(item->Frame()), Window()->Frame(), Vertical());
 }
 
 
