@@ -26,7 +26,8 @@ override CXXFLAGS += $(shell pkg-config --cflags vos) -fPIC -DAPP_VOS \
 	-I$(DEV)/kernel -I$(DEV)/storage
 LIBS += $(shell pkg-config --libs vos)
 MIMESET := true
-else
+else ifneq ($(filter-out clean,$(or $(MAKECMDGOALS),all)),)
+# (make clean works anywhere: build-hpkg.sh runs it before a cross build)
 $(error Build on Renku OS, with HAIKU_CROSS=1, or for VitruvianOS (pkg-config vos))
 endif
 
