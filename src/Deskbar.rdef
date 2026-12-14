@@ -5,12 +5,12 @@ resource app_name_catalog_entry "x-vnd.Be-TSKB:System name:Deskbar";
 
 resource app_version {
 	major      = 0,
-	middle     = 1,
+	middle     = 2,
 	minor      = 0,
-	variety    = B_APPV_DEVELOPMENT,
+	variety    = B_APPV_FINAL,
 	internal   = 0,
 	short_info = "PowerDesk",
-	long_info  = "PowerDesk 0.1.0, a Deskbar for Renku OS\n"
+	long_info  = "PowerDesk 0.2.0, a Deskbar for Renku OS and VitruvianOS\n"
 		"©1991-2001 Be, Inc., ©2006-2009 Haiku, Inc., ©2026 idumych"
 };
 
