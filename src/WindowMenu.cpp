@@ -67,6 +67,58 @@ TWindowMenu::WindowShouldBeListed(client_window_info* info)
 }
 
 
+/*!	Counts the windows TWindowMenu would list for \a team, and reports the
+	first one's token and minimized state when asked for them.
+*/
+int32
+TWindowMenu::CountWindows(const BList* team, int32* firstToken,
+	bool* firstIsMinimized)
+{
+	int32 windowCount = 0;
+
+	int32 teamCount = team != NULL ? team->CountItems() : 0;
+	for (int32 i = 0; i < teamCount; i++) {
+		int32 tokenCount = 0;
+		int32* tokens = get_token_list((addr_t)team->ItemAt(i), &tokenCount);
+		for (int32 j = 0; j < tokenCount; j++) {
+			client_window_info* info = get_window_info(tokens[j]);
+			if (info == NULL)
+				continue;
+
+			if (WindowShouldBeListed(info)) {
+				if (windowCount == 0) {
+					if (firstToken != NULL)
+						*firstToken = info->server_token;
+					if (firstIsMinimized != NULL)
+						*firstIsMinimized = info->is_mini;
+				}
+				windowCount++;
+			}
+			free(info);
+		}
+		free(tokens);
+	}
+
+	return windowCount;
+}
+
+
+/*!	The window controls for a whole team, as a right-click menu. */
+BPopUpMenu*
+TWindowMenu::NewControlMenu(const BList* team)
+{
+	BPopUpMenu* menu = new BPopUpMenu("Deskbar Team Controls", false, false);
+	menu->AddItem(new TShowHideMenuItem(B_TRANSLATE("Hide all"), team,
+		B_MINIMIZE_WINDOW));
+	menu->AddItem(new TShowHideMenuItem(B_TRANSLATE("Show all"), team,
+		B_BRING_TO_FRONT));
+	menu->AddItem(new TShowHideMenuItem(B_TRANSLATE("Close all"), team,
+		B_QUIT_REQUESTED));
+
+	return menu;
+}
+
+
 TWindowMenu::TWindowMenu(const BList* team, const char* signature)
 	:
 	BMenu("Deskbar Team Menu"),
@@ -83,7 +135,6 @@ void
 TWindowMenu::AttachedToWindow()
 {
 	RemoveItems(0, CountItems(), true);
-	int32 miniCount = 0;
 
 	bool dragging = false;
 	TBarView* barview =(static_cast<TBarApp*>(be_app))->BarView();
@@ -164,9 +215,6 @@ TWindowMenu::AttachedToWindow()
 						parentMenuItems++;
 					}
 				}
-
-				if (wInfo->is_mini)
-					miniCount++;
 			}
 			free(wInfo);
 		}
@@ -187,31 +235,6 @@ TWindowMenu::AttachedToWindow()
 			AddSeparatorItem();
 			AddItem(new TShowHideMenuItem(B_TRANSLATE("Quit application"),
 				fTeam, B_QUIT_REQUESTED));
-		}
-	} else {
-		// Only add the window controls to the menu if we are not in drag mode
-		if (!dragging) {
-			TShowHideMenuItem* hide
-				= new TShowHideMenuItem(B_TRANSLATE("Hide all"), fTeam,
-					B_MINIMIZE_WINDOW);
-			TShowHideMenuItem* show
-				= new TShowHideMenuItem(B_TRANSLATE("Show all"), fTeam,
-					B_BRING_TO_FRONT);
-			TShowHideMenuItem* close
-				= new TShowHideMenuItem(B_TRANSLATE("Close all"), fTeam,
-					B_QUIT_REQUESTED);
-
-			if (miniCount == itemCount)
-				hide->SetEnabled(false);
-			else if (miniCount == 0)
-				show->SetEnabled(false);
-
-			if (!parentMenuItems)
-				AddSeparatorItem();
-
-			AddItem(hide);
-			AddItem(show);
-			AddItem(close);
 		}
 	}
 

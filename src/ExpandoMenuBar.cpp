@@ -1060,22 +1060,8 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 					continue;
 
 				teamItem = static_cast<TTeamMenuItem*>(teamMenu->ItemAt(i));
-				int32 windowCount = 0;
-				int32 teamCount = teamItem->Teams()->CountItems();
-				for (int32 j = 0; j < teamCount; j++) {
-					team_id team = (addr_t)teamItem->Teams()->ItemAt(j);
-					int32 count = 0;
-					int32* tokens = get_token_list(team, &count);
-					for (int32 k = 0; k < count; k++) {
-						client_window_info* wInfo = get_window_info(tokens[k]);
-						if (wInfo == NULL)
-							continue;
-						if (TWindowMenu::WindowShouldBeListed(wInfo))
-							windowCount++;
-						free(wInfo);
-					}
-					free(tokens);
-				}
+				int32 windowCount
+					= TWindowMenu::CountWindows(teamItem->Teams());
 				if (windowCount != teamItem->WindowCount()) {
 					teamItem->SetWindowCount(windowCount);
 					teamMenu->Invalidate(teamItem->Frame());

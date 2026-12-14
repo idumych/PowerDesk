@@ -47,6 +47,7 @@ All rights reserved.
 #include <Debug.h>
 #include <Font.h>
 #include <Mime.h>
+#include <PopUpMenu.h>
 #include <Region.h>
 #include <Roster.h>
 #include <String.h>
@@ -67,6 +68,38 @@ All rights reserved.
 
 
 static float sHPad, sVPad, sLabelOffset = 0.0f;
+
+
+/*!	Whether \a token is the frontmost window the user sees: the Deskbar's own
+	windows, and windows the window menu doesn't list, don't count.
+*/
+static bool
+is_front_window(int32 token)
+{
+	int32* order = NULL;
+	int32 count = 0;
+	if (BPrivate::get_window_order(current_workspace(), &order, &count) != B_OK)
+		return false;
+
+	bool isFront = false;
+	for (int32 index = 0; index < count; index++) {
+		client_window_info* info = get_window_info(order[index]);
+		if (info == NULL)
+			continue;
+
+		if (TWindowMenu::WindowShouldBeListed(info) && !info->is_mini
+			&& info->team != be_app->Team()) {
+			isFront = order[index] == token;
+			free(info);
+			break;
+		}
+		free(info);
+	}
+
+	free(order);
+
+	return isFront;
+}
 
 
 //	#pragma mark - TTeamMenuItem
@@ -151,6 +184,30 @@ TTeamMenuItem::HandleMouseDown(BPoint where)
 			? kMinimizeTeam : kBringTeamToFront);
 		showMessage.AddInt32("itemIndex", menu->IndexOf(this));
 		window->PostMessage(&showMessage, menu);
+		return true;
+	} else if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		// right click - the team's window controls
+		BPopUpMenu* controls = TWindowMenu::NewControlMenu(fTeam);
+		controls->SetAsyncAutoDestruct(true);
+		BPoint point = menu->ConvertToScreen(where);
+		controls->Go(point, true, true, BRect(point - BPoint(4.0f, 4.0f),
+			point + BPoint(4.0f, 4.0f)), true);
+		return true;
+	}
+
+	// A single window goes to the front straight away: the window menu is
+	// only worth opening when there is a list to pick from.
+	const bool onExpander = fBarView != NULL && fBarView->Vertical()
+		&& static_cast<TBarApp*>(be_app)->Settings()->superExpando
+		&& fBarView->ExpandoState() && ExpanderBounds().Contains(where);
+	int32 token = -1;
+	bool isMinimized = false;
+	if ((buttons & B_PRIMARY_MOUSE_BUTTON) != 0 && !onExpander
+		&& TWindowMenu::CountWindows(fTeam, &token, &isMinimized) == 1) {
+		// clicking the window that is already at the front minimizes it again
+		const bool atFront = !isMinimized && is_front_window(token);
+		do_window_action(token, atFront ? B_MINIMIZE_WINDOW : B_BRING_TO_FRONT,
+			menu->ConvertToScreen(Frame()), atFront || isMinimized);
 		return true;
 	}
 

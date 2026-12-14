@@ -42,6 +42,7 @@ All rights reserved.
 
 
 #include <Menu.h>
+#include <PopUpMenu.h>
 #include <String.h>
 #include <WindowInfo.h>
 
@@ -56,6 +57,10 @@ class TWindowMenu : public BMenu {
 		BPoint			ScreenLocation();
 		void			SetExpanded(bool status, int addAtIndex);
 		static bool		WindowShouldBeListed(client_window_info* info);
+		static int32	CountWindows(const BList* team,
+							int32* firstToken = NULL,
+							bool* firstIsMinimized = NULL);
+		static BPopUpMenu* NewControlMenu(const BList* team);
 
 	private:
 		const BList		*fTeam;

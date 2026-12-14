@@ -38,6 +38,7 @@ All rights reserved.
 
 #include <Debug.h>
 #include <Roster.h>
+#include <Window.h>
 #include <WindowInfo.h>
 
 #include "WindowMenuItem.h"
@@ -99,8 +100,12 @@ TShowHideMenuItem::Invoke(BMessage*)
 	BRect zoomRect(0, 0, 0, 0);
 	BMenuItem* item = Menu()->Superitem();
 
-	if (item->Menu()->Window() != NULL) {
+	if (item != NULL && item->Menu()->Window() != NULL) {
 		zoomRect = item->Menu()->ConvertToScreen(item->Frame());
+		doZoom = true;
+	} else if (Menu()->Window() != NULL) {
+		// no superitem in a pop-up menu: zoom to the menu itself
+		zoomRect = Menu()->Window()->Frame();
 		doZoom = true;
 	}
 	return TeamShowHideCommon(static_cast<int32>(fAction), fTeams, zoomRect,
