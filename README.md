@@ -12,6 +12,8 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
 > `pkgman install ./powerdesk-0.2.0-1-x86_64.hpkg` (or `-arm64.hpkg`), or
 > `sudo apt install ./powerdesk_0.2.0-1_amd64.deb`. It takes the Deskbar's place
 > from the next login. See [Status](#status) for what was tested.
+>
+> On Renku OS, PowerDesk is also in [Spritz Depot](https://spritzdepot.desktoponfire.com/app/io.github.idumych.powerdesk), which installs it and follows new releases.
 
 - **In a corner**, the system's logo (Renku's, or VitruvianOS's atom) sits on a square tinted button with the
   tray beside it, above roomy rows: 24 pixel icons, medium-weight names, and
