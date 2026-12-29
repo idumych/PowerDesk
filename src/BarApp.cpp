@@ -983,11 +983,6 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 		return;
 	}
 
-#ifndef APP_VOS
-	BAutolock autolock(sSubscriberLock);
-	if (!autolock.IsLocked())
-		return;
-#else /* APP_VOS */
 	std::vector<PendingSend> pending;
 	{
 		BAutolock autolock(sSubscriberLock);
@@ -999,15 +994,12 @@ TBarApp::AddTeam(team_id team, uint32 flags, const char* sig, entry_ref* ref)
 
 	_SendAll(pending);
 }
-#endif /* APP_VOS */
 
-#ifdef APP_VOS
 
 void
 TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 	entry_ref* ref, std::vector<PendingSend>& pending)
 {
-#endif /* APP_VOS */
 	// have we already seen this team, is this another instance of
 	// a known app?
 	BarTeamInfo* multiLaunchTeam = NULL;
@@ -1024,15 +1016,6 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 		multiLaunchTeam->teams->AddItem((void*)(addr_t)team);
 
 		int32 subsCount = sSubscribers.CountItems();
-#ifndef APP_VOS
-		if (subsCount > 0) {
-			BMessage message(kAddTeam);
-			message.AddInt32("team", team);
-			message.AddString("sig", multiLaunchTeam->sig);
-
-			for (int32 i = 0; i < subsCount; i++)
-				((BMessenger*)sSubscribers.ItemAt(i))->SendMessage(&message);
-#else /* APP_VOS */
 		for (int32 i = 0; i < subsCount; i++) {
 			PendingSend send;
 			send.target = *(BMessenger*)sSubscribers.ItemAt(i);
@@ -1040,7 +1023,6 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 			send.message.AddInt32("team", team);
 			send.message.AddString("sig", multiLaunchTeam->sig);
 			pending.push_back(send);
-#endif /* APP_VOS */
 		}
 		return;
 	}
@@ -1073,27 +1055,6 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 	sBarTeamInfoList.AddItem(barInfo);
 
 	int32 subsCount = sSubscribers.CountItems();
-#ifndef APP_VOS
-	if (subsCount > 0) {
-		for (int32 i = 0; i < subsCount; i++) {
-			BMessenger* messenger = (BMessenger*)sSubscribers.ItemAt(i);
-			BMessage message(B_SOME_APP_LAUNCHED);
-
-			BList* tList = new BList(*(barInfo->teams));
-			message.AddPointer("teams", tList);
-
-			BBitmap* icon = new BBitmap(barInfo->icon);
-			ASSERT(icon);
-
-			message.AddPointer("icon", icon);
-
-			message.AddInt32("flags", static_cast<int32>(barInfo->flags));
-			message.AddString("name", barInfo->name);
-			message.AddString("sig", barInfo->sig);
-
-			messenger->SendMessage(&message);
-		}
-#else /* APP_VOS */
 	for (int32 i = 0; i < subsCount; i++) {
 		PendingSend send;
 		send.target = *(BMessenger*)sSubscribers.ItemAt(i);
@@ -1111,7 +1072,6 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 		send.message.AddString("name", barInfo->name);
 		send.message.AddString("sig", barInfo->sig);
 		pending.push_back(send);
-#endif /* APP_VOS */
 	}
 }
 
@@ -1119,11 +1079,6 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 void
 TBarApp::RemoveTeam(team_id team)
 {
-#ifndef APP_VOS
-	BAutolock autolock(sSubscriberLock);
-	if (!autolock.IsLocked())
-		return;
-#else /* APP_VOS */
 	std::vector<PendingSend> pending;
 	{
 		BAutolock autolock(sSubscriberLock);
@@ -1135,26 +1090,8 @@ TBarApp::RemoveTeam(team_id team)
 			BarTeamInfo* barInfo = (BarTeamInfo*)sBarTeamInfoList.ItemAt(i);
 			if (!barInfo->teams->HasItem((void*)(addr_t)team))
 				continue;
-#endif /* APP_VOS */
 
-#ifndef APP_VOS
-	int32 teamCount = sBarTeamInfoList.CountItems();
-	for (int32 i = 0; i < teamCount; i++) {
-		BarTeamInfo* barInfo = (BarTeamInfo*)sBarTeamInfoList.ItemAt(i);
-		if (barInfo->teams->HasItem((void*)(addr_t)team)) {
-#endif /* ! APP_VOS */
 			int32 subsCount = sSubscribers.CountItems();
-#ifndef APP_VOS
-			if (subsCount > 0) {
-				BMessage message((barInfo->teams->CountItems() == 1)
-					? B_SOME_APP_QUIT : kRemoveTeam);
-
-				message.AddInt32("team", team);
-				for (int32 i = 0; i < subsCount; i++) {
-					BMessenger* messenger = (BMessenger*)sSubscribers.ItemAt(i);
-					messenger->SendMessage(&message);
-				}
-#else /* APP_VOS */
 			for (int32 j = 0; j < subsCount; j++) {
 				PendingSend send;
 				send.target = *(BMessenger*)sSubscribers.ItemAt(j);
@@ -1162,25 +1099,14 @@ TBarApp::RemoveTeam(team_id team)
 					? B_SOME_APP_QUIT : kRemoveTeam;
 				send.message.AddInt32("team", team);
 				pending.push_back(send);
-#endif /* APP_VOS */
 			}
 
 			barInfo->teams->RemoveItem((void*)(addr_t)team);
-#ifndef APP_VOS
-			if (barInfo->teams->CountItems() < 1) {
-#else /* APP_VOS */
 			if (barInfo->teams->CountItems() < 1)
-#endif /* APP_VOS */
 				delete (BarTeamInfo*)sBarTeamInfoList.RemoveItem(i);
-#ifndef APP_VOS
-				return;
-			}
-#else /* APP_VOS */
 			break;
-#endif /* APP_VOS */
 		}
 	}
-#ifdef APP_VOS
 
 	_SendAll(pending);
 }
@@ -1193,7 +1119,6 @@ TBarApp::_SendAll(std::vector<PendingSend>& pending)
 {
 	for (size_t i = 0; i < pending.size(); i++)
 		pending[i].target.SendMessage(&pending[i].message);
-#endif /* APP_VOS */
 }
 
 

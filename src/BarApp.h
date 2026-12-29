@@ -38,10 +38,8 @@ All rights reserved.
 
 #include <Server.h>
 
-#ifdef APP_VOS
 #include <vector>
 
-#endif /* APP_VOS */
 #include "BarSettings.h"
 
 
@@ -189,6 +187,7 @@ private:
 #else /* APP_VOS */
 			status_t				_CacheTeamIcon(BarTeamInfo* barInfo, int32 size,
 										BBitmap** _icon);
+#endif /* APP_VOS */
 
 			struct PendingSend {
 				BMessenger			target;
@@ -199,7 +198,6 @@ private:
 										const char* sig, entry_ref* ref,
 										std::vector<PendingSend>& pending);
 	static	void					_SendAll(std::vector<PendingSend>& pending);
-#endif /* APP_VOS */
 			status_t				_CacheWindowIcon(WindowIconCache* winCache);
 
 private:

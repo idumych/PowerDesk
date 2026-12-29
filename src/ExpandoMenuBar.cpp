@@ -39,6 +39,9 @@ All rights reserved.
 
 #include <strings.h>
 
+#include <utility>
+#include <vector>
+
 #include <map>
 
 #include <Autolock.h>
@@ -1017,7 +1020,35 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 	while (teamMenu->sDoMonitor) {
 		sMonLocker.Lock();
 
+		// Count each application's windows, for its badge or dots, with the
+		// window unlocked: it's two app_server calls a window.
+		std::vector<std::pair<TTeamMenuItem*, BList> > apps;
+		if (!teamMenu->Window()->IsHidden()
+			&& teamMenu->Window()->LockWithTimeout(50000) == B_OK) {
+			for (int32 i = 0; i < teamMenu->CountItems(); i++) {
+				TTeamMenuItem* app
+					= dynamic_cast<TTeamMenuItem*>(teamMenu->ItemAt(i));
+				if (app != NULL)
+					apps.push_back(std::make_pair(app, BList(*app->Teams())));
+			}
+			teamMenu->Window()->Unlock();
+		}
+		std::vector<int32> counts;
+		for (size_t i = 0; i < apps.size(); i++)
+			counts.push_back(TWindowMenu::CountWindows(&apps[i].second));
+
 		if (teamMenu->Window()->LockWithTimeout(50000) == B_OK) {
+			// the apps still listed get their counts (an address reused by a
+			// new item gets the right count on the next pass)
+			for (size_t i = 0; i < apps.size(); i++) {
+				TTeamMenuItem* app = apps[i].first;
+				if (teamMenu->IndexOf(app) >= 0
+					&& counts[i] != app->WindowCount()) {
+					app->SetWindowCount(counts[i]);
+					teamMenu->Invalidate(app->Frame());
+				}
+			}
+
 			int32 totalItems = teamMenu->CountItems();
 
 			// Set all WindowMenuItems to require an update.
@@ -1101,20 +1132,6 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 						}
 						free(tokens);
 					}
-				}
-			}
-
-			// Count each application's windows, for its badge or dots.
-			for (int32 i = 0; i < totalItems; i++) {
-				if (teamMenu->SubmenuAt(i) == NULL)
-					continue;
-
-				teamItem = static_cast<TTeamMenuItem*>(teamMenu->ItemAt(i));
-				int32 windowCount
-					= TWindowMenu::CountWindows(teamItem->Teams());
-				if (windowCount != teamItem->WindowCount()) {
-					teamItem->SetWindowCount(windowCount);
-					teamMenu->Invalidate(teamItem->Frame());
 				}
 			}
 

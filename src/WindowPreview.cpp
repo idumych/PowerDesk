@@ -334,6 +334,10 @@ TWindowPreview::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 		case kMsgShow:
+			// HideNow() since the timer fired: it was already queued
+			if (fDelay == NULL)
+				break;
+
 			delete fDelay;
 			fDelay = NULL;
 			if (IsHidden()) {

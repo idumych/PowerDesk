@@ -57,6 +57,7 @@ All rights reserved.
 #include "BarApp.h"
 #include "BarView.h"
 #include "BarWindow.h"
+#include "DayPattern.h"
 #ifdef APP_VOS
 #include "DeskbarUtils.h"
 #endif /* APP_VOS */
@@ -486,20 +487,13 @@ TTimeView::UpdateTimeFormat()
 	// "Thu Nov 26", "Thu 26 Nov"
 	delete fDayFormat;
 	fDayFormat = new BDateFormat(BLocale::Default());
-	BString pattern;
-	if (fDayFormat->GetDateFormat(B_MEDIUM_DATE_FORMAT, pattern) == B_OK) {
-		pattern.RemoveSet("y");
-		pattern.Trim();
-		while (pattern.Length() > 0
-			&& strchr(" ,./-", pattern[pattern.Length() - 1]) != NULL) {
-			pattern.Truncate(pattern.Length() - 1);
-		}
-		while (pattern.Length() > 0 && strchr(" ,./-", pattern[0]) != NULL)
-			pattern.Remove(0, 1);
-		pattern.Prepend("EEE ");
-	} else
+	BString medium;
+	std::string pattern;
+	if (fDayFormat->GetDateFormat(B_MEDIUM_DATE_FORMAT, medium) == B_OK)
+		pattern = day_pattern(medium.String());
+	if (pattern.empty())
 		pattern = "EEE d MMM";
-	fDayFormat->SetDateFormat(B_MEDIUM_DATE_FORMAT, pattern);
+	fDayFormat->SetDateFormat(B_MEDIUM_DATE_FORMAT, pattern.c_str());
 }
 
 
