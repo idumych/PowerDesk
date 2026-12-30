@@ -7,10 +7,10 @@
 look.** It *is* the Deskbar (same signature, settings and translations), so
 `BDeskbar`, tray replicants and the Deskbar preferences keep working.
 
-> **[Download PowerDesk 0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0)**
+> **[Download PowerDesk 0.2.1](https://github.com/idumych/PowerDesk/releases/tag/v0.2.1)**
 > for Renku OS (x86_64 and arm64) and VitruvianOS 0.7 (amd64):
-> `pkgman install ./powerdesk-0.2.0-1-x86_64.hpkg` (or `-arm64.hpkg`), or
-> `sudo apt install ./powerdesk_0.2.0-1_amd64.deb`. It takes the Deskbar's place
+> `pkgman install ./powerdesk-0.2.1-1-x86_64.hpkg` (or `-arm64.hpkg`), or
+> `sudo apt install ./powerdesk_0.2.1-1_amd64.deb`. It takes the Deskbar's place
 > from the next login. See [Status](#status) for what was tested.
 >
 > On Renku OS, PowerDesk is also in [Spritz Depot](https://spritzdepot.desktoponfire.com/app/io.github.idumych.powerdesk), which installs it and follows new releases.
@@ -75,7 +75,7 @@ is built from Renku's own Deskbar against Tracker's private API, so it can't
 run on Haiku R1/beta6.
 
 ```sh
-pkgman install ./powerdesk-0.2.0-1-x86_64.hpkg     # or -arm64.hpkg
+pkgman install ./powerdesk-0.2.1-1-x86_64.hpkg     # or -arm64.hpkg
 ```
 
 PowerDesk takes the Deskbar's place from the next login (restart). To go
@@ -89,7 +89,7 @@ If PowerDesk was removed some other way and the bar is missing, run
 **VitruvianOS 0.7** (amd64):
 
 ```sh
-sudo apt install ./powerdesk_0.2.0-1_amd64.deb
+sudo apt install ./powerdesk_0.2.1-1_amd64.deb
 ```
 
 The package links `/system/apps/Deskbar` to PowerDesk, and VitruvianOS's
