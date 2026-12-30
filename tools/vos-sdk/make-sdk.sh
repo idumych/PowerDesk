@@ -28,18 +28,22 @@ case "$(uname -m)" in
 	*) echo "make-sdk: unsupported architecture $(uname -m)" >&2; exit 1 ;;
 esac
 
-# "sha256 pool-path version" for vos, vos-dev and vos-buildtools
+# "sha256 pool-path version" for vos, vos-dev and vos-buildtools. arm64 builds the
+# buildtools from source (below), and its repo lags behind with them, so there only vos
+# and vos-dev must be one build.
+PKGS='^vos(-dev|-buildtools)?$'; NPKGS=3
+[ "$ARCH" = arm64 ] && { PKGS='^vos(-dev)?$'; NPKGS=2; }
 SUMS=$(curl -fsSL "$REPO/dists/stable-nightly/main/binary-$ARCH/Packages.gz" | gunzip |
-	awk -v RS= -F'\n' -v want="${VOS_VERSION%.*}." '
+	awk -v RS= -F'\n' -v want="${VOS_VERSION%.*}." -v pkgs="$PKGS" '
 	{ p = f = v = h = ""
 	  for (i = 1; i <= NF; i++) {
 		if ($i ~ /^Package: /) p = substr($i, 10)
 		if ($i ~ /^Filename: /) f = substr($i, 11)
 		if ($i ~ /^Version: /) v = substr($i, 10)
 		if ($i ~ /^SHA256: /) h = substr($i, 9) }
-	  if (p ~ /^vos(-dev|-buildtools)?$/ && index(v, want) == 1) print h, f, v }')
-[ "$(echo "$SUMS" | grep -c .)" = 3 ] && [ "$(echo "$SUMS" | cut -d' ' -f3 | sort -u | wc -l)" = 1 ] || {
-	echo "make-sdk: no single $VOS_VERSION build of vos, vos-dev and vos-buildtools in the index:" >&2
+	  if (p ~ pkgs && index(v, want) == 1) print h, f, v }')
+[ "$(echo "$SUMS" | grep -c .)" = $NPKGS ] && [ "$(echo "$SUMS" | cut -d' ' -f3 | sort -u | wc -l)" = 1 ] || {
+	echo "make-sdk: no single $VOS_VERSION build of $PKGS in the index:" >&2
 	echo "$SUMS" >&2; exit 1; }
 VOS_DEB=$(echo "$SUMS" | head -1 | cut -d' ' -f3)
 
@@ -57,7 +61,7 @@ cp -a "$R/usr/include" "$SDK/include"
 # use $VOS_PRIVATE, which is /system/develop/headers/private on V\OS itself.
 cp -a "$R/system/develop/headers/private" "$SDK/include/private"
 cp -a "$R"/lib/lib*.so* "$R"/usr/lib/lib*.so "$R"/lib/*.a "$SDK/lib/"
-cp "$R"/usr/lib/vos/buildtools/rc "$R"/usr/lib/vos/buildtools/xres \
+[ "$ARCH" = arm64 ] || cp "$R"/usr/lib/vos/buildtools/rc "$R"/usr/lib/vos/buildtools/xres \
 	"$R"/usr/lib/vos/buildtools/resattr "$SDK/bin/"
 # shortcut: 0.7.0's arm64 vos-buildtools holds x86-64 binaries (Vitruvian#351), so arm64 builds rc, xres and
 # resattr from the tag's source (needs git cmake ninja-build bison flex libfl-dev

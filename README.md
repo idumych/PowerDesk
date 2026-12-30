@@ -7,13 +7,14 @@
 look.** It *is* the Deskbar (same signature, settings and translations), so
 `BDeskbar`, tray replicants and the Deskbar preferences keep working.
 
-> **[Download PowerDesk 0.2.1](https://github.com/idumych/PowerDesk/releases/tag/v0.2.1)**
-> for Renku OS (x86_64) and VitruvianOS 0.7 (amd64):
-> `pkgman install ./powerdesk-0.2.1-1-x86_64.hpkg`, or
-> `sudo apt install ./powerdesk_0.2.1-1_amd64.deb`. It takes the Deskbar's place
-> from the next login. See [Status](#status) for what was tested. For Renku OS
-> arm64, [0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0) is
-> still the latest package.
+> **[Download PowerDesk 0.3.0](https://github.com/idumych/PowerDesk/releases/tag/v0.3.0)**
+> for Renku OS (x86_64) and VitruvianOS 0.7 (amd64 and arm64):
+> `pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg`, or
+> `sudo apt install ./powerdesk_0.3.0-1_amd64.deb` (`_arm64.deb` on arm64).
+> It takes the Deskbar's place from the next login. See [Status](#status) for
+> what was tested. For Renku OS arm64,
+> [0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0) is still the
+> latest package.
 >
 > On Renku OS, PowerDesk is also in [Spritz Depot](https://spritzdepot.desktoponfire.com/app/io.github.idumych.powerdesk), which installs it and follows new releases.
 
@@ -25,7 +26,13 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
   wide as its contents: the logo on a tinted
   square, a divider, the applications as 32 pixel icons on roomy buttons with
   a dot for each window (up to three), and the tray with the time over the
-  date.
+  date. With many tray icons the bar grows to 95% of the screen's width,
+  then the icons come in pages, with an arrow before the clock.
+- **Workspaces** (off at first): a few workspaces around the current one,
+  each in its desktop colour with outlines of its windows, at the start of
+  the tray. Clicking one switches to it. Turn it on from the tray's
+  right-click menu (on the clock or empty tray space): **Show workspaces**.
+  Its own right-click menu shows 3, 5, 7 or 9 of them, or hides it.
 - **Clicking an application** with one window brings it up, and clicking it
   again minimises it, as on macOS; with several windows it opens the window
   list. A right-click opens Hide all, Show all and Close all.
@@ -53,6 +60,15 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
 Along the bottom: the logo, Tracker, StyledEdit and Terminal (two windows),
 then the tray (Renku OS nightly, x86_64).
 
+![PowerDesk with the workspaces widget](docs/screenshots/renku-workspaces.png)
+
+The workspaces widget, five tiles with the current one in its desktop
+colour, and the tooltip over the second.
+
+![PowerDesk with many tray icons](docs/screenshots/renku-tray-pages.png)
+
+With 45 tray icons: the first page of them, and the arrow to the next.
+
 ![PowerDesk in a corner](docs/screenshots/renku-corner.png)
 
 In the top right corner, with the window count beside Terminal.
@@ -77,7 +93,7 @@ is built from Renku's own Deskbar against Tracker's private API, so it can't
 run on Haiku R1/beta6.
 
 ```sh
-pkgman install ./powerdesk-0.2.1-1-x86_64.hpkg     # arm64: 0.2.0's -arm64.hpkg
+pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg     # arm64: 0.2.0's -arm64.hpkg
 ```
 
 PowerDesk takes the Deskbar's place from the next login (restart). To go
@@ -88,10 +104,10 @@ the Deskbar's launch_daemon job start PowerDesk; uninstalling removes it.
 If PowerDesk was removed some other way and the bar is missing, run
 `/system/Deskbar &` in Terminal and delete that file.
 
-**VitruvianOS 0.7** (amd64):
+**VitruvianOS 0.7** (amd64 and arm64):
 
 ```sh
-sudo apt install ./powerdesk_0.2.1-1_amd64.deb
+sudo apt install ./powerdesk_0.3.0-1_amd64.deb     # arm64: _arm64.deb
 ```
 
 The package links `/system/apps/Deskbar` to PowerDesk, and VitruvianOS's
@@ -109,16 +125,16 @@ menus have no ZSnake.
 | Part | State |
 |---|---|
 | Renku OS x86_64 | Tested on a stock Renku nightly in a VM: see the release notes |
-| Renku OS arm64 | 0.2.0 tested on Renku's arm64 nightly in emulated QEMU, not real hardware; no 0.2.1 package yet (Renku's arm64 repository is missing the packages the build needs) |
+| Renku OS arm64 | 0.2.0 tested on Renku's arm64 nightly in emulated QEMU, not real hardware; no newer package yet (Renku's arm64 repository is missing the packages the build needs) |
 | VitruvianOS 0.7 amd64 | Tested on VitruvianOS 0.7.0 installed in a VM |
-| VitruvianOS arm64 | Not released: the build needs a fix for VitruvianOS's current arm64 packages |
+| VitruvianOS arm64 | Tested on VitruvianOS 0.7.0 arm64 in emulated QEMU, not real hardware |
 
 ## Platforms
 
 | Platform | State |
 |---|---|
 | Renku OS x86_64, arm64 | Yes (`.hpkg`) |
-| VitruvianOS 0.7 amd64 | Yes (`.deb`) |
+| VitruvianOS 0.7 amd64, arm64 | Yes (`.deb`) |
 | Haiku R1/beta6 | No: needs Renku's private API changes |
 | Linux | No: there's no Deskbar to replace |
 

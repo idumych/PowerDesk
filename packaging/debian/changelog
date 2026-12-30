@@ -1,3 +1,11 @@
+powerdesk (0.3.0-1) unstable; urgency=medium
+
+  * A workspaces widget in the tray, turned on from its right-click menu.
+  * Along the bottom, tray icons come in pages once the bar would pass
+    95% of the screen; in a corner the tray lays out at its new width.
+
+ -- idumych <idumych@gmail.com>  Wed, 30 Dec 2026 14:23:54 -0800
+
 powerdesk (0.2.1-1) unstable; urgency=medium
 
   * Fixes from an audit: auto-hide, previews, memory leaks, crashes,
