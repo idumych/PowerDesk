@@ -77,8 +77,10 @@ public:
 		virtual	void				AttachedToWindow();
 		virtual	void				DetachedFromWindow();
 		virtual	void				MouseDown(BPoint point);
+		virtual	void				Draw(BRect updateRect);
 		virtual	void				MessageReceived(BMessage*);
 		virtual	void				GetPreferredSize(float*, float*);
+		virtual	bool				GetToolTipAt(BPoint point, BToolTip** _tip);
 
 				void				AdjustPlacement();
 				void				ShowReplicantMenu(BPoint);
@@ -152,6 +154,9 @@ private:
 
 				BPoint				LocationForReplicant(int32 index,
 										float replicantWidth);
+				bool				_Paged() const;
+				void				_LayoutPages();
+				void				_ShowAllPages();
 				BShelf*				Shelf() const;
 
 				status_t			_SaveSettings();
@@ -173,6 +178,12 @@ private:
 				float				fMinimumTrayWidth;
 				float				fTrayPadding;
 				float				fClockMargin;
+
+				// a horizontal bar shows its icons a page at a time
+				int32				fPage;
+				int32				fPageCount;
+				BRect				fPagerFrame;
+				BList				fPagedOut;
 
 				bool				fAlignmentSupport;
 #ifdef DB_ADDONS

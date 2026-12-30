@@ -46,6 +46,7 @@ All rights reserved.
 #include <time.h>
 #include <unistd.h>
 #include <algorithm>
+#include <vector>
 
 #include <fs_index.h>
 #include <fs_info.h>
@@ -66,6 +67,7 @@ All rights reserved.
 #include <PopUpMenu.h>
 #include <Roster.h>
 #include <Screen.h>
+#include <ToolTip.h>
 #include <Volume.h>
 #include <VolumeRoster.h>
 #include <Window.h>
@@ -153,6 +155,8 @@ TReplicantTray::TReplicantTray(TBarView* barView)
 	fMinimumTrayWidth(gMinimumTrayWidth),
 	fTrayPadding(3.0f),
 	fClockMargin(12.0f),
+	fPage(0),
+	fPageCount(1),
 	fAlignmentSupport(false)
 {
 	// scale replicants by font size
@@ -405,6 +409,12 @@ TReplicantTray::MouseDown(BPoint where)
 	uint32 buttons;
 
 	Window()->CurrentMessage()->FindInt32("buttons", (int32*)&buttons);
+	if (buttons == B_PRIMARY_MOUSE_BUTTON && fPageCount > 1
+		&& fPagerFrame.Contains(where)) {
+		fPage = (fPage + 1) % fPageCount;
+		RealReplicantAdjustment(0);
+		return;
+	}
 	if (buttons == B_SECONDARY_MOUSE_BUTTON) {
 		ShowReplicantMenu(where);
 	} else {
@@ -1035,10 +1045,11 @@ TReplicantTray::AddIcon(BMessage* archive, int32* id, const entry_ref* addOn)
 	BView* view;
 	fShelf->ReplicantAt(count - 1, &view, (uint32*)id, NULL);
 
-	if (view != NULL && originalBounds != view->Bounds()) {
+	if ((view != NULL && originalBounds != view->Bounds()) || _Paged()) {
 		// The replicant changed its size when added to the window, so we need
 		// to recompute all over again (it's already done once via
-		// BShelf::AddReplicant() and TReplicantShelf::CanAcceptReplicantView())
+		// BShelf::AddReplicant() and TReplicantShelf::CanAcceptReplicantView());
+		// a paged tray may also put it on another page
 		RealignReplicants();
 	}
 
@@ -1351,8 +1362,16 @@ TReplicantTray::RealignReplicants(int32 startIndex)
 		startIndex = 0;
 
 	int32 replicantCount = ReplicantCount();
-	if (replicantCount <= 0)
+	if (replicantCount <= 0) {
+		_ShowAllPages();
 		return;
+	}
+
+	if (_Paged()) {
+		_LayoutPages();
+		return;
+	}
+	_ShowAllPages();
 
 	if (startIndex == 0)
 		fRightBottomReplicant.Set(0, 0, 0, 0);
@@ -1375,6 +1394,159 @@ TReplicantTray::RealignReplicants(int32 startIndex)
 		fTime->MoveTo(fTime->Frame().left,
 			floorf(middle - fTime->Bounds().Height() / 2));
 	}
+}
+
+
+/*!	In a horizontal bar the tray never wraps, so it could grow wider than
+	the screen and push the apps and the clock off it. Its icons are laid out
+	in pages instead, each at most a third of the screen wide, and an arrow
+	before the clock shows the next page. Icons on other pages are hidden but
+	stay loaded.
+*/
+bool
+TReplicantTray::_Paged() const
+{
+	return fBarView != NULL && !fBarView->Vertical() && !fBarView->MiniState();
+}
+
+
+void
+TReplicantTray::_LayoutPages()
+{
+#ifndef APP_VOS
+	const float screenWidth = Window() != NULL
+		? BScreen(Window()).Frame().Width()
+		: BScreen(B_MAIN_SCREEN_ID).Frame().Width();
+#else /* APP_VOS */
+	const float screenWidth = BScreen(B_MAIN_SCREEN_ID).Frame().Width();
+#endif /* APP_VOS */
+	const float limit = floorf(screenWidth / 3);
+	const float left = fTrayPadding - 2;
+	const float top = floorf((fBarView->TeamMenuItemHeight() + 1
+		- fMaxReplicantHeight) / 2);
+
+	// forget hidden icons that were removed since: their views are gone
+	for (int32 i = fPagedOut.CountItems() - 1; i >= 0; i--) {
+		if (fShelf->IndexOf((BView*)fPagedOut.ItemAt(i)) < 0)
+			fPagedOut.RemoveItem(i);
+	}
+
+	// pages: a new one starts where an icon would cross the limit
+	const int32 count = ReplicantCount();
+	std::vector<int32> pages(count);
+	int32 page = 0;
+	float x = left;
+	float widest = left;
+		// every page is as wide as the widest, so the arrow stays put
+	for (int32 i = 0; i < count; i++) {
+		BView* view = NULL;
+		fShelf->ReplicantAt(i, &view);
+		const float width = view != NULL ? view->Frame().Width() : 0;
+		if (x > left && x + width > left + limit) {
+			page++;
+			x = left;
+		}
+		pages[i] = page;
+		x += width + sIconGap + 1;
+		widest = std::max(widest, x);
+	}
+	fPageCount = page + 1;
+	fPage = std::min(fPage, fPageCount - 1);
+
+	// the current page's icons in a row, the others hidden
+	x = left;
+	fRightBottomReplicant.Set(0, 0, 0, 0);
+	fLastReplicant = 0;
+	for (int32 i = 0; i < count; i++) {
+		BView* view = NULL;
+		fShelf->ReplicantAt(i, &view);
+		if (view == NULL)
+			continue;
+		// only hide what is shown and show what we hid, so a replicant that
+		// hides itself stays hidden and the show counts stay balanced
+		if (pages[i] != fPage) {
+			if (!view->IsHidden(view)) {
+				view->Hide();
+				fPagedOut.AddItem(view);
+			}
+			continue;
+		}
+		if (fPagedOut.RemoveItem(view) && view->IsHidden(view))
+			view->Show();
+		view->MoveTo(x, top);
+		fRightBottomReplicant = view->Frame();
+		fLastReplicant = i;
+		x = view->Frame().right + sIconGap + 1;
+	}
+
+	if (fPageCount > 1) {
+		// the bar's full height, so the arrow is easy to hit
+		fPagerFrame.Set(widest, 0, widest + 13,
+			fBarView->TeamMenuItemHeight());
+		fRightBottomReplicant.right = fPagerFrame.right;
+	} else {
+		fPagerFrame = BRect();
+		SetToolTip((const char*)NULL);
+	}
+
+	// the clock at the right end, on the middle of the row
+	fTime->MoveTo(Bounds().right - fTime->Bounds().Width() - fTrayPadding,
+		floorf(top + fMaxReplicantHeight / 2 - fTime->Bounds().Height() / 2));
+	Invalidate();
+}
+
+
+//!	Shows the icons a paged layout hid, when the bar stops being horizontal.
+void
+TReplicantTray::_ShowAllPages()
+{
+	if (fPageCount > 1)
+		SetToolTip((const char*)NULL);
+	fPage = 0;
+	fPageCount = 1;
+	fPagerFrame = BRect();
+	for (int32 i = 0; i < ReplicantCount(); i++) {
+		BView* view = NULL;
+		fShelf->ReplicantAt(i, &view);
+		if (view != NULL && fPagedOut.RemoveItem(view) && view->IsHidden(view))
+			view->Show();
+	}
+	// what's left belonged to icons that were removed
+	fPagedOut.MakeEmpty();
+}
+
+
+void
+TReplicantTray::Draw(BRect updateRect)
+{
+	BView::Draw(updateRect);
+	if (fPageCount < 2 || !fPagerFrame.Intersects(updateRect))
+		return;
+
+	// a chevron, pointing back on the last page
+	const BPoint c((fPagerFrame.left + fPagerFrame.right) / 2,
+		(fPagerFrame.top + fPagerFrame.bottom) / 2);
+	const float d = fPage == fPageCount - 1 ? -1 : 1;
+	SetHighColor(current_desk_look().dim);
+	SetPenSize(2);
+	StrokeLine(BPoint(c.x - 2 * d, c.y - 4), BPoint(c.x + 2 * d, c.y));
+	StrokeLine(BPoint(c.x + 2 * d, c.y), BPoint(c.x - 2 * d, c.y + 4));
+	SetPenSize(1);
+}
+
+
+bool
+TReplicantTray::GetToolTipAt(BPoint point, BToolTip** _tip)
+{
+	// the tray has no tooltip of its own: only the arrow has one
+	if (fPageCount > 1 && fPagerFrame.Contains(point)) {
+		BString text;
+		text.SetToFormat(B_TRANSLATE("Tray icons: page %d of %d"),
+			(int)fPage + 1, (int)fPageCount);
+		SetToolTip(text.String());
+	} else
+		SetToolTip((const char*)NULL);
+	return BView::GetToolTipAt(point, _tip);
 }
 
 

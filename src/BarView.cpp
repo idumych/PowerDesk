@@ -545,6 +545,15 @@ TBarView::PlaceTray(bool vertSwap, bool leftSwap)
 
 	if (fReplicantTray->Time() != NULL)
 		fReplicantTray->Time()->Update();
+	if (Vertical()) {
+		// lay the icons out in rows at the tray's new width: after a switch
+		// from the bottom it still has the bar's, and they stay in one row
+		float width, height;
+		fReplicantTray->GetPreferredSize(&width, &height);
+		if (Left())
+			width -= gDragWidth + kGutter;
+		fReplicantTray->ResizeTo(width, fReplicantTray->Bounds().Height());
+	}
 	fReplicantTray->RealignReplicants();
 	fDragRegion->ResizeToPreferred();
 		// also resizes replicant tray
