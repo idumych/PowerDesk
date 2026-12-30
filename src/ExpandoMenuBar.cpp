@@ -1005,6 +1005,8 @@ TExpandoMenuBar::SizeWindow(int32 delta)
 #else /* APP_VOS */
 	BRect screenFrame = BScreen(B_MAIN_SCREEN_ID).Frame();
 #endif /* APP_VOS */
+	if (delta != 0)
+		fBarView->FitTrayToPill();
 	fBarView->SizeWindow(screenFrame);
 	fBarView->PositionWindow(screenFrame);
 

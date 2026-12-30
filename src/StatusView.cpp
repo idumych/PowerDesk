@@ -265,11 +265,10 @@ TReplicantTray::GetPreferredSize(float* preferredWidth, float* preferredHeight)
 		} else
 			height = fMinTrayHeight;
 	} else {
-		// if last replicant overruns clock then resize to accomodate
+		// the icons, then the clock: not judged from the current width, which
+		// left the clock out when the tray shrank, so it covered the icons
 		if (ReplicantCount() > 0) {
-			if (!fTime->IsHidden(fTime) && Bounds().right - fTrayPadding - 2
-						- fTime->Frame().Width() - fClockMargin
-					< fRightBottomReplicant.right + fClockMargin) {
+			if (!fTime->IsHidden(fTime)) {
 				width = fRightBottomReplicant.right + fClockMargin
 					+ fTime->Frame().Width() + fTrayPadding + 2;
 			} else
@@ -1398,10 +1397,10 @@ TReplicantTray::RealignReplicants(int32 startIndex)
 
 
 /*!	In a horizontal bar the tray never wraps, so it could grow wider than
-	the screen and push the apps and the clock off it. Its icons are laid out
-	in pages instead, each at most a third of the screen wide, and an arrow
-	before the clock shows the next page. Icons on other pages are hidden but
-	stay loaded.
+	the screen and push the apps and the clock off it. When the bar would
+	pass 95% of the screen's width, its icons are laid out in pages instead,
+	and an arrow before the clock shows the next page. Icons on other pages
+	are hidden but stay loaded.
 */
 bool
 TReplicantTray::_Paged() const
@@ -1420,8 +1419,12 @@ TReplicantTray::_LayoutPages()
 #else /* APP_VOS */
 	const float screenWidth = BScreen(B_MAIN_SCREEN_ID).Frame().Width();
 #endif /* APP_VOS */
-	const float limit = floorf(screenWidth / 3);
 	const float left = fTrayPadding - 2;
+	const float clock = fTime->IsHidden(fTime)
+		? 0 : fClockMargin + fTime->Frame().Width();
+	// what the rest of the bar leaves of 95% of the screen
+	const float room = floorf(screenWidth * 0.95f)
+		- fBarView->PillWidthBesideTray() - left - clock - fTrayPadding - 2;
 	const float top = floorf((fBarView->TeamMenuItemHeight() + 1
 		- fMaxReplicantHeight) / 2);
 
@@ -1431,8 +1434,18 @@ TReplicantTray::_LayoutPages()
 			fPagedOut.RemoveItem(i);
 	}
 
-	// pages: a new one starts where an icon would cross the limit
+	// all in one row if they fit, else pages with room for the arrow
 	const int32 count = ReplicantCount();
+	float all = 0;
+	for (int32 i = 0; i < count; i++) {
+		BView* view = NULL;
+		fShelf->ReplicantAt(i, &view);
+		if (view != NULL)
+			all += view->Frame().Width() + sIconGap + 1;
+	}
+	const float limit = all <= room ? room : room - 14;
+
+	// pages: a new one starts where an icon would cross the limit
 	std::vector<int32> pages(count);
 	int32 page = 0;
 	float x = left;

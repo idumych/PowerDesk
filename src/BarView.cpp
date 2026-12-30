@@ -683,6 +683,8 @@ TBarView::PlaceApplicationBar()
 	fExpandoMenuBar->ResizeTo(expandoFrame.Width(), expandoFrame.Height());
 	fExpandoMenuBar->MoveTo(0, 0);
 	fExpandoMenuBar->BuildItems();
+	FitTrayToPill();
+		// PlaceTray() came before the apps were counted
 	fExpandoMenuBar->SizeWindow(0);
 }
 
@@ -947,6 +949,40 @@ TBarView::_PillWidth() const
 	}
 	return kPillPadding + fBarMenuBar->Frame().Width() + 1 + items
 		+ fDragRegion->Bounds().Width() + 1 + kPillPadding;
+}
+
+
+/*!	The bottom bar's width beside the tray's own preferred width, from the
+	parts that don't depend on it: as _PillWidth(), with the drag region's
+	width taken as the tray's plus what TDragRegion::GetPreferredSize() adds.
+*/
+float
+TBarView::PillWidthBesideTray() const
+{
+	float items = 0;
+	if (fExpandoMenuBar != NULL) {
+		items = fExpandoMenuBar->CountItems()
+			* fExpandoMenuBar->MaxHorizontalItemWidth();
+	}
+	const float dragExtra = fDragRegion->DragRegionLocation() != kNoDragRegion
+		? gDragWidth + kGutter : 6;
+	return kPillPadding + fBarMenuBar->Frame().Width() + 1 + items
+		+ dragExtra + 1 + kPillPadding;
+}
+
+
+//!	Lays the tray out again when the apps along the bottom change its room.
+void
+TBarView::FitTrayToPill()
+{
+	if (!AcrossBottom() || fTrayLocation == 0)
+		return;
+
+	fReplicantTray->RealignReplicants();
+	fDragRegion->ResizeToPreferred();
+		// also resizes the tray; then as in PlaceTray()
+	fReplicantTray->MoveTo(2, 0);
+	fReplicantTray->ResizeBy(-2, 0);
 }
 
 

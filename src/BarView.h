@@ -167,6 +167,8 @@ public:
 			TBarMenuBar*		BarMenuBar() const;
 			TDragRegion*		DragRegion() const { return fDragRegion; }
 			TReplicantTray*		ReplicantTray() const { return fReplicantTray; }
+			float			PillWidthBesideTray() const;
+			void			FitTrayToPill();
 
 			float			TeamMenuItemHeight() const;
 			float			TabHeight() const { return fTabHeight; };
