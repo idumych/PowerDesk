@@ -44,6 +44,9 @@ struct desk_settings {
 	float width;
 	BPoint switcherLoc;
 	bool showClock;
+	bool showWorkspaces;
+	int32 workspacesShown;
+		// how many, around the current one
 	// applications
 	bool trackerAlwaysFirst;
 	bool sortRunningApps;

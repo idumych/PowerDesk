@@ -360,6 +360,9 @@ TBarWindow::WorkspaceActivated(int32 workspace, bool active)
 		fBarView->PositionWindow(screenFrame);
 		fBarView->Invalidate();
 	}
+
+	if (active)
+		fBarView->ReplicantTray()->UpdateWorkspaces();
 }
 
 

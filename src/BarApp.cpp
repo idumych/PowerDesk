@@ -39,6 +39,7 @@ All rights reserved.
 
 #include "BarApp.h"
 
+#include <algorithm>
 #include <locale.h>
 #include <strings.h>
 
@@ -228,6 +229,8 @@ TBarApp::SaveSettings()
 		prefs.AddFloat("width", fSettings.width);
 		prefs.AddPoint("switcherLoc", fSettings.switcherLoc);
 		prefs.AddBool("showClock", fSettings.showClock);
+		prefs.AddBool("showWorkspaces", fSettings.showWorkspaces);
+		prefs.AddInt32("workspacesShown", fSettings.workspacesShown);
 		// applications
 		prefs.AddBool("trackerAlwaysFirst", fSettings.trackerAlwaysFirst);
 		prefs.AddBool("sortRunningApps", fSettings.sortRunningApps);
@@ -298,6 +301,8 @@ TBarApp::InitSettings()
 	settings.width = fDefaultSettings.width = gMinimumWindowWidth;
 	settings.switcherLoc = fDefaultSettings.switcherLoc = BPoint(5000, 5000);
 	settings.showClock = fDefaultSettings.showClock = true;
+	settings.showWorkspaces = fDefaultSettings.showWorkspaces = false;
+	settings.workspacesShown = fDefaultSettings.workspacesShown = 5;
 	// applications
 	settings.trackerAlwaysFirst = fDefaultSettings.trackerAlwaysFirst = true;
 	settings.sortRunningApps = fDefaultSettings.sortRunningApps = false;
@@ -358,6 +363,11 @@ TBarApp::InitSettings()
 				fDefaultSettings.switcherLoc);
 			settings.showClock = prefs.GetBool("showClock",
 				fDefaultSettings.showClock);
+			settings.showWorkspaces = prefs.GetBool("showWorkspaces",
+				fDefaultSettings.showWorkspaces);
+			settings.workspacesShown = std::max((int32)1, std::min((int32)32,
+				prefs.GetInt32("workspacesShown",
+					fDefaultSettings.workspacesShown)));
 			// applications
 			settings.trackerAlwaysFirst = prefs.GetBool("trackerAlwaysFirst",
 				fDefaultSettings.trackerAlwaysFirst);

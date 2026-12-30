@@ -68,6 +68,7 @@ struct DeskbarItemInfo {
 #endif
 
 class TReplicantShelf;
+class TWorkspacesView;
 
 class TReplicantTray : public BView {
 public:
@@ -118,6 +119,7 @@ public:
 				void				RealignReplicants(int32 startIndex = -1);
 
 				void				SaveTimeSettings();
+				void				UpdateWorkspaces();
 
 #ifdef DB_ADDONS
 				status_t			LoadAddOn(BEntry* entry, int32* id,
@@ -154,6 +156,11 @@ private:
 
 				BPoint				LocationForReplicant(int32 index,
 										float replicantWidth);
+				BPoint				_FirstLocation() const;
+				float				_WorkspacesReserve() const;
+				void				_PlaceWorkspaces();
+				void				_AddWorkspaces();
+				void				_SetShowWorkspaces(bool show);
 				bool				_Paged() const;
 				void				_LayoutPages();
 				void				_ShowAllPages();
@@ -169,6 +176,7 @@ private:
 				TTimeView*			fTime;
 				TBarView*			fBarView;
 				TReplicantShelf*	fShelf;
+				TWorkspacesView*	fWorkspaces;
 				BRect				fRightBottomReplicant;
 				int32				fLastReplicant;
 				float				fMaxReplicantWidth;

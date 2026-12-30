@@ -63,6 +63,7 @@ All rights reserved.
 #endif /* APP_VOS */
 #include "StatusView.h"
 #include "CalendarMenuWindow.h"
+#include "WorkspacesView.h"
 #include "StatusView.h"
 
 
@@ -602,6 +603,14 @@ TTimeView::ShowTimeOptions(BPoint point)
 	menu->AddItem(item);
 
 	menu->SetTargetForItems(this);
+
+	// the tray's own item: this menu is also what a click on it shows
+	menu->AddSeparatorItem();
+	item = new BMenuItem(B_TRANSLATE("Show workspaces"),
+		new BMessage(kToggleWorkspaces));
+	item->SetMarked(static_cast<TBarApp*>(be_app)->Settings()->showWorkspaces);
+	item->SetTarget(Parent());
+	menu->AddItem(item);
 	// Changed to accept screen coord system point;
 	// not constrained to this view now
 	menu->Go(point, true, true, BRect(point.x - 4, point.y - 4,
