@@ -520,10 +520,16 @@ TExpandoMenuBar::BuildItems()
 
 			if (fFirstBuild && Vertical() && settings->expandNewTeams)
 				item->ToggleExpandState(true);
+
+			// the item has the team list and signature now
+			barInfo->teams = NULL;
+			barInfo->sig = NULL;
+			barInfo->icon = NULL;
 		} else {
 			// existing team, update info and add it
 			TTeamMenuItem* item = iter->second;
 			item->SetIcon(barInfo->icon);
+			barInfo->icon = NULL;
 			item->SetOverrideWidth(itemWidth);
 
 			if (settings->trackerAlwaysFirst
@@ -547,8 +553,9 @@ TExpandoMenuBar::BuildItems()
 				}
 			}
 
-			// unexpand if turn off show team expander
-			if (Vertical() && !settings->superExpando && item->IsExpanded())
+			// unexpand if turn off show team expander, or in a horizontal
+			// bar, which lists no windows: its window menu lists them again
+			if (item->IsExpanded() && (!Vertical() || !settings->superExpando))
 				item->ToggleExpandState(false);
 
 			if (hasWindowItems) {
@@ -558,6 +565,11 @@ TExpandoMenuBar::BuildItems()
 			}
 		}
 	}
+
+	// Subscribe() gave us copies: what the items didn't take goes now
+	for (int32 i = 0; i < teamCount; i++)
+		delete (BarTeamInfo*)fTeamList.ItemAt(i);
+	fTeamList.MakeEmpty();
 
 	if (CountItems() == 0) {
 		// If we're empty, BMenuBar::AttachedToWindow() resizes us to some
