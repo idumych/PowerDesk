@@ -32,7 +32,8 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
   each in its desktop colour with outlines of its windows, at the start of
   the tray. Clicking one switches to it. Turn it on from the tray's
   right-click menu (on the clock or empty tray space): **Show workspaces**.
-  Its own right-click menu shows 3, 5, 7 or 9 of them, or hides it.
+  It shows 4 at first; its own right-click menu picks 3, 4, 5, 7 or 9, or
+  hides it.
 - **Clicking an application** with one window brings it up, and clicking it
   again minimises it, as on macOS; with several windows it opens the window
   list. A right-click opens Hide all, Show all and Close all.
@@ -62,7 +63,7 @@ then the tray (Renku OS nightly, x86_64).
 
 ![PowerDesk with the workspaces widget](docs/screenshots/renku-workspaces.png)
 
-The workspaces widget, five tiles with the current one in its desktop
+The workspaces widget, four tiles with the current one in its desktop
 colour, and the tooltip over the second.
 
 ![PowerDesk in a corner](docs/screenshots/renku-corner.png)

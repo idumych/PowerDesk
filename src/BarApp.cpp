@@ -302,7 +302,7 @@ TBarApp::InitSettings()
 	settings.switcherLoc = fDefaultSettings.switcherLoc = BPoint(5000, 5000);
 	settings.showClock = fDefaultSettings.showClock = true;
 	settings.showWorkspaces = fDefaultSettings.showWorkspaces = false;
-	settings.workspacesShown = fDefaultSettings.workspacesShown = 5;
+	settings.workspacesShown = fDefaultSettings.workspacesShown = 4;
 	// applications
 	settings.trackerAlwaysFirst = fDefaultSettings.trackerAlwaysFirst = true;
 	settings.sortRunningApps = fDefaultSettings.sortRunningApps = false;

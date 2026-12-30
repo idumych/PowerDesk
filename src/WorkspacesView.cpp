@@ -32,7 +32,7 @@ static const uint32 kRefresh = 'WsRf';
 static const float kTileGap = 2;
 static const float kMinTileWidth = 14;
 	// narrower can't be read: fewer tiles are shown instead
-static const int32 kShownChoices[] = { 3, 5, 7, 9 };
+static const int32 kShownChoices[] = { 3, 4, 5, 7, 9 };
 
 
 TWorkspacesView::TWorkspacesView(float height)
