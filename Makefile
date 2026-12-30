@@ -66,8 +66,9 @@ install: build/$(APP)
 	mkdir -p $(APPS) $(dir $(LAUNCH))
 	# a new file, not an overwrite: the running PowerDesk keeps its own
 	cp build/$(APP) $(APPS)/$(APP).new && mv -f $(APPS)/$(APP).new $(APPS)/$(APP)
-	printf 'target desktop {\n\tservice x-vnd.Be-TSKB {\n\t\tlaunch "%s"\n\t}\n}\n' \
-		"$(APPS)/$(APP)" > $(LAUNCH)
+	# the system Deskbar if PowerDesk is gone but this file stayed
+	printf 'target desktop {\n\tservice x-vnd.Be-TSKB {\n\t\tlaunch /bin/sh -c "[ -x %s ] && exec %s || exec /system/Deskbar"\n\t}\n}\n' \
+		"$(APPS)/$(APP)" "$(APPS)/$(APP)" > $(LAUNCH)
 
 uninstall:
 	rm -f $(APPS)/$(APP) $(LAUNCH)

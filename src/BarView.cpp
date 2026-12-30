@@ -667,8 +667,10 @@ TBarView::PlaceApplicationBar()
 
 	fInlineScrollView->DetachScrollers();
 	fInlineScrollView->MoveTo(expandoFrame.LeftTop());
+	// a floating bar starts a gap down and keeps one at the bottom
 	fInlineScrollView->ResizeTo(expandoFrame.Width(), Vertical()
-		? screenFrame.bottom - expandoFrame.top : expandoFrame.bottom);
+		? screenFrame.bottom - expandoFrame.top - 2 * FloatGap()
+		: expandoFrame.bottom);
 	fExpandoMenuBar->ResizeTo(expandoFrame.Width(), expandoFrame.Height());
 	fExpandoMenuBar->MoveTo(0, 0);
 	fExpandoMenuBar->BuildItems();
@@ -772,13 +774,11 @@ TBarView::PositionWindow(BRect screenFrame)
 	if (AcrossBottom())
 		moveLoc.x = floorf((screenFrame.Width() - windowWidth) / 2);
 
-	// in a corner or along the bottom, the bar floats off the screen's edges;
-	// hidden, it stays on the edge, where the pointer brings it back
-	if ((AcrossBottom() || (Vertical() && State() == kExpandoState))
-		&& !(fBarApp->Settings()->autoHide && IsHidden())) {
+	const float gap = FloatGap();
+	if (gap > 0) {
 		if (Vertical())
-			moveLoc.x += Left() ? kFloatGap : -kFloatGap;
-		moveLoc.y += Top() && Vertical() ? kFloatGap : -kFloatGap;
+			moveLoc.x += Left() ? gap : -gap;
+		moveLoc.y += Top() && Vertical() ? gap : -gap;
 	}
 
 	Window()->MoveTo(moveLoc);
@@ -959,6 +959,20 @@ float
 TBarView::MinimumWidth() const
 {
 	return gMinimumWindowWidth + LeafWidth();
+}
+
+
+/*!	How far the bar floats off the screen's edges: in a corner or along the
+	bottom. Hidden, it stays on the edge, where the pointer brings it back.
+*/
+float
+TBarView::FloatGap() const
+{
+	if ((AcrossBottom() || (Vertical() && State() == kExpandoState))
+		&& !(fBarApp->Settings()->autoHide && IsHidden())) {
+		return kFloatGap;
+	}
+	return 0;
 }
 
 

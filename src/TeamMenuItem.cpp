@@ -213,8 +213,14 @@ TTeamMenuItem::HandleMouseDown(BPoint where)
 	bool isMinimized = false;
 	if ((buttons & B_PRIMARY_MOUSE_BUTTON) != 0 && !onExpander
 		&& TWindowMenu::CountWindows(fTeam, &token, &isMinimized) == 1) {
-		// clicking the window that is already at the front minimizes it again
-		const bool atFront = !isMinimized && is_front_window(token);
+		// clicking the window that is already at the front minimizes it
+		// again, but not the second click of a double-click: the first one
+		// just brought it there
+		int32 clicks = 1;
+		if (window->CurrentMessage() != NULL)
+			window->CurrentMessage()->FindInt32("clicks", &clicks);
+		const bool atFront = clicks < 2 && !isMinimized
+			&& is_front_window(token);
 		do_window_action(token, atFront ? B_MINIMIZE_WINDOW : B_BRING_TO_FRONT,
 			menu->ConvertToScreen(Frame()), atFront || isMinimized);
 		return true;

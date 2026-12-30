@@ -922,10 +922,13 @@ TExpandoMenuBar::CheckForSizeOverrunVertical()
 		return false;
 
 #ifndef APP_VOS
-	return Window()->Frame().bottom > (BScreen(Window())).Frame().bottom;
+	BRect screen = (BScreen(Window())).Frame();
 #else /* APP_VOS */
-	return Window()->Frame().bottom > BScreen(B_MAIN_SCREEN_ID).Frame().bottom;
+	BRect screen = BScreen(B_MAIN_SCREEN_ID).Frame();
 #endif /* APP_VOS */
+	// a floating bar keeps a gap at the bottom
+	const float gap = fBarView != NULL ? fBarView->FloatGap() : 0;
+	return Window()->Frame().bottom > screen.bottom - gap;
 
 }
 
