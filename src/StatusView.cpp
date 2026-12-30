@@ -1922,7 +1922,8 @@ TResizeControl::MouseMoved(BPoint where, uint32 code,
 		else
 			Window()->ResizeBy(delta, 0);
 	} else {
-		delta = Window()->Frame().left - whereScreen.x;
+		// the handle is beside the leaf button, LeafWidth() in
+		delta = Window()->Frame().left + fBarView->LeafWidth() - whereScreen.x;
 		if (delta > 0 && windowWidth >= gMaximumWindowWidth)
 			; // do nothing
 		else if (delta < 0 && windowWidth <= fBarView->MinimumWidth())

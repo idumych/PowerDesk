@@ -173,7 +173,7 @@ public:
 			bool			LeafBesideTray() const;
 			float			LeafWidth() const;
 			float			MinimumWidth() const;
-			float			FloatGap() const;
+			float			FloatGap(bool whenShown = false) const;
 
 private:
 	friend class TBarApp;

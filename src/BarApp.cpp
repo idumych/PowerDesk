@@ -706,6 +706,8 @@ TBarApp::MessageReceived(BMessage* message)
 				break;
 
 			fBarWindow->Lock();
+			// along the bottom the height limit follows the icon size
+			fBarWindow->SetSizeLimits();
 			if (!fBarView->Vertical()) {
 				// Must also resize the Deskbar menu and replicant tray in
 				// horizontal mode

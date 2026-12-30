@@ -475,26 +475,24 @@ TTeamMenuItem::ToggleExpandState(bool resizeWindow)
 			if (locked)
 				sub->UnlockLooper();
 
-			TWindowMenuItem* windowItem
-				= dynamic_cast<TWindowMenuItem*>(sub->ItemAt(0));
-			if (windowItem != NULL && windowItem->ID() >= 0) {
-				TExpandoMenuBar* parent = static_cast<TExpandoMenuBar*>(Menu());
-				int myindex = parent->IndexOf(this) + 1;
+			TExpandoMenuBar* parent = static_cast<TExpandoMenuBar*>(Menu());
+			int myindex = parent->IndexOf(this) + 1;
 
-				// the windows come first (not "No windows", whose ID is -1)
-				int32 childIndex = 0;
-				while ((windowItem = dynamic_cast<TWindowMenuItem*>(
-						sub->ItemAt(0))) != NULL && windowItem->ID() >= 0) {
-					sub->RemoveItem((int32)0);
-					parent->AddItem(windowItem, myindex + childIndex);
-					windowItem->SetExpanded(true);
-					childIndex++;
-				}
-				sub->SetExpanded(true, myindex + childIndex);
-
-				if (resizeWindow)
-					parent->SizeWindow(-1);
+			// the windows come first (not "No windows", whose ID is -1)
+			TWindowMenuItem* windowItem;
+			int32 childIndex = 0;
+			while ((windowItem = dynamic_cast<TWindowMenuItem*>(
+					sub->ItemAt(0))) != NULL && windowItem->ID() >= 0) {
+				sub->RemoveItem((int32)0);
+				parent->AddItem(windowItem, myindex + childIndex);
+				windowItem->SetExpanded(true);
+				childIndex++;
 			}
+			// also with no windows yet: those that open go into the bar
+			sub->SetExpanded(true, myindex + childIndex);
+
+			if (childIndex > 0 && resizeWindow)
+				parent->SizeWindow(-1);
 		}
 	} else {
 		// Remove the goodies from the Menu() that should be in the SubMenu();

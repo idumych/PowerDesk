@@ -669,7 +669,7 @@ TBarView::PlaceApplicationBar()
 	fInlineScrollView->MoveTo(expandoFrame.LeftTop());
 	// a floating bar starts a gap down and keeps one at the bottom
 	fInlineScrollView->ResizeTo(expandoFrame.Width(), Vertical()
-		? screenFrame.bottom - expandoFrame.top - 2 * FloatGap()
+		? screenFrame.bottom - expandoFrame.top - 2 * FloatGap(true)
 		: expandoFrame.bottom);
 	fExpandoMenuBar->ResizeTo(expandoFrame.Width(), expandoFrame.Height());
 	fExpandoMenuBar->MoveTo(0, 0);
@@ -690,7 +690,11 @@ TBarView::GetPreferredWindowSize(BRect screenFrame, float* width,
 	if (setToHiddenSize) {
 		windowHeight = kHiddenDimension;
 
-		if (State() == kExpandoState && !Vertical()) {
+		if (AcrossBottom()) {
+			// as wide as the pill, so the pointer brings it back where it
+			// will be, and leaving it hides it again
+			windowWidth = std::min(_PillWidth(), screenFrame.Width());
+		} else if (State() == kExpandoState && !Vertical()) {
 			// top or bottom, full
 			windowWidth = screenFrame.Width();
 		} else
@@ -963,13 +967,14 @@ TBarView::MinimumWidth() const
 
 
 /*!	How far the bar floats off the screen's edges: in a corner or along the
-	bottom. Hidden, it stays on the edge, where the pointer brings it back.
+	bottom. Hidden, it stays on the edge, where the pointer brings it back;
+	\a whenShown gives the gap it will have when it is shown.
 */
 float
-TBarView::FloatGap() const
+TBarView::FloatGap(bool whenShown) const
 {
 	if ((AcrossBottom() || (Vertical() && State() == kExpandoState))
-		&& !(fBarApp->Settings()->autoHide && IsHidden())) {
+		&& (whenShown || !(fBarApp->Settings()->autoHide && IsHidden()))) {
 		return kFloatGap;
 	}
 	return 0;

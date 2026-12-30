@@ -742,7 +742,9 @@ TBarWindow::SetSizeLimits()
 		if (fBarView->Vertical())
 			BWindow::SetSizeLimits(0, kHiddenDimension, 0, kHiddenDimension);
 		else {
-			BWindow::SetSizeLimits(screenFrame.Width(), screenFrame.Width(),
+			// along the bottom, as wide as the pill
+			BWindow::SetSizeLimits(fBarView->AcrossBottom()
+					? 0 : screenFrame.Width(), screenFrame.Width(),
 				0, kHiddenDimension);
 		}
 	} else {
@@ -777,6 +779,11 @@ TBarWindow::SetSizeLimits()
 					minWidth = 0; // a pill, as wide as its contents
 				minHeight = kMenuBarHeight - 1;
 				maxHeight = max + iconPadding / 2;
+				// along the bottom, buttons are taller than their icons
+				if (fBarView->AcrossBottom()) {
+					maxHeight = std::max(maxHeight,
+						fBarView->TeamMenuItemHeight());
+				}
 			}
 		}
 
