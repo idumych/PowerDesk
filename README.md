@@ -65,10 +65,6 @@ then the tray (Renku OS nightly, x86_64).
 The workspaces widget, five tiles with the current one in its desktop
 colour, and the tooltip over the second.
 
-![PowerDesk with many tray icons](docs/screenshots/renku-tray-pages.png)
-
-With 45 tray icons: the first page of them, and the arrow to the next.
-
 ![PowerDesk in a corner](docs/screenshots/renku-corner.png)
 
 In the top right corner, with the window count beside Terminal.
