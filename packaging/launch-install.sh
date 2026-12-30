@@ -4,11 +4,14 @@
 # settings/user_launch after the system's own jobs, so this one wins.
 # Runs as data/powerdesk/launch-install.sh inside the installed package.
 #
-# The file outlives the package when the pre-uninstall script doesn't run
-# (an older system state booted, the package file removed by hand): then
-# the job starts the system's Deskbar, as there would be none otherwise.
+# PowerDesk is launched directly. Through /bin/sh it never gets the port
+# launch_daemon made for the service, so the registrar, BDeskbar and
+# shutdown can't reach it; `if file_exists` conditions crash launch_daemon
+# when the file is missing. So there is no fallback: if this file outlives
+# the package (the package file removed by hand), no Deskbar starts until
+# the file is removed.
 app=$(cd "$(dirname "$0")/../.." && pwd)/apps/PowerDesk
 dir=$(finddir B_SYSTEM_SETTINGS_DIRECTORY)/user_launch
 mkdir -p "$dir" &&
-printf '# Written by the powerdesk package; removed when it is uninstalled.\ntarget desktop {\n\tservice x-vnd.Be-TSKB {\n\t\tlaunch /bin/sh -c "[ -x %s ] && exec %s || exec /system/Deskbar"\n\t}\n}\n' \
-	"$app" "$app" > "$dir/powerdesk"
+printf '# Written by the powerdesk package; removed when it is uninstalled.\ntarget desktop {\n\tservice x-vnd.Be-TSKB {\n\t\tlaunch %s\n\t}\n}\n' \
+	"$app" > "$dir/powerdesk"
