@@ -8,12 +8,13 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
 `BDeskbar`, tray replicants and the Deskbar preferences keep working.
 
 > **[Download PowerDesk 0.3.0](https://github.com/idumych/PowerDesk/releases/tag/v0.3.0)**
-> for Renku OS (x86_64): `pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg`. It
-> takes the Deskbar's place from the next login. See [Status](#status) for what
-> was tested. For VitruvianOS 0.7 (amd64),
-> [0.2.1](https://github.com/idumych/PowerDesk/releases/tag/v0.2.1)'s .deb is
-> the latest for now, and for Renku OS arm64,
-> [0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0)'s.
+> for Renku OS (x86_64) and VitruvianOS 0.7 (amd64 and arm64):
+> `pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg`, or
+> `sudo apt install ./powerdesk_0.3.0-1_amd64.deb` (`_arm64.deb` on arm64).
+> It takes the Deskbar's place from the next login. See [Status](#status) for
+> what was tested. For Renku OS arm64,
+> [0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0) is still the
+> latest package.
 >
 > On Renku OS, PowerDesk is also in [Spritz Depot](https://spritzdepot.desktoponfire.com/app/io.github.idumych.powerdesk), which installs it and follows new releases.
 
@@ -100,10 +101,10 @@ the Deskbar's launch_daemon job start PowerDesk; uninstalling removes it.
 If PowerDesk was removed some other way and the bar is missing, run
 `/system/Deskbar &` in Terminal and delete that file.
 
-**VitruvianOS 0.7** (amd64):
+**VitruvianOS 0.7** (amd64 and arm64):
 
 ```sh
-sudo apt install ./powerdesk_0.2.1-1_amd64.deb     # 0.3.0's .debs aren't built yet
+sudo apt install ./powerdesk_0.3.0-1_amd64.deb     # arm64: _arm64.deb
 ```
 
 The package links `/system/apps/Deskbar` to PowerDesk, and VitruvianOS's
@@ -122,15 +123,15 @@ menus have no ZSnake.
 |---|---|
 | Renku OS x86_64 | Tested on a stock Renku nightly in a VM: see the release notes |
 | Renku OS arm64 | 0.2.0 tested on Renku's arm64 nightly in emulated QEMU, not real hardware; no newer package yet (Renku's arm64 repository is missing the packages the build needs) |
-| VitruvianOS 0.7 amd64 | 0.2.1 tested on VitruvianOS 0.7.0 installed in a VM; no 0.3.0 package yet (VitruvianOS's package repository was down) |
-| VitruvianOS arm64 | Not released yet: the build works again, but needs VitruvianOS's package repository, which was down |
+| VitruvianOS 0.7 amd64 | Tested on VitruvianOS 0.7.0 installed in a VM |
+| VitruvianOS arm64 | Tested on VitruvianOS 0.7.0 arm64 in emulated QEMU, not real hardware |
 
 ## Platforms
 
 | Platform | State |
 |---|---|
 | Renku OS x86_64, arm64 | Yes (`.hpkg`) |
-| VitruvianOS 0.7 amd64 | Yes (`.deb`; arm64 coming) |
+| VitruvianOS 0.7 amd64, arm64 | Yes (`.deb`) |
 | Haiku R1/beta6 | No: needs Renku's private API changes |
 | Linux | No: there's no Deskbar to replace |
 
