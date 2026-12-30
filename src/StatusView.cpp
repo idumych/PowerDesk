@@ -153,7 +153,6 @@ TReplicantTray::TReplicantTray(TBarView* barView)
 	fTime(NULL),
 	fBarView(barView),
 	fShelf(new TReplicantShelf(this)),
-	fWorkspaces(NULL),
 	fMinimumTrayWidth(gMinimumTrayWidth),
 	fTrayPadding(3.0f),
 	fClockMargin(12.0f),
@@ -216,9 +215,6 @@ TReplicantTray::AttachedToWindow()
 	if (!((TBarApp*)be_app)->Settings()->showClock)
 		fTime->Hide();
 
-	if (((TBarApp*)be_app)->Settings()->showWorkspaces)
-		_AddWorkspaces();
-
 #ifdef DB_ADDONS
 	// load addons and rehydrate archives
 #if !defined(HAIKU_TARGET_PLATFORM_LIBBE_TEST)
@@ -272,15 +268,12 @@ TReplicantTray::GetPreferredSize(float* preferredWidth, float* preferredHeight)
 	} else {
 		// the icons, then the clock: not judged from the current width, which
 		// left the clock out when the tray shrank, so it covered the icons
-		if (ReplicantCount() > 0 || fWorkspaces != NULL) {
-			float right = ReplicantCount() > 0 ? fRightBottomReplicant.right : 0;
-			if (fWorkspaces != NULL)
-				right = std::max(right, fWorkspaces->Frame().right);
+		if (ReplicantCount() > 0) {
 			if (!fTime->IsHidden(fTime)) {
-				width = right + fClockMargin + fTime->Frame().Width()
-					+ fTrayPadding + 2;
+				width = fRightBottomReplicant.right + fClockMargin
+					+ fTime->Frame().Width() + fTrayPadding + 2;
 			} else
-				width = right + sIconGap + kGutter;
+				width = fRightBottomReplicant.right + sIconGap + kGutter;
 		}
 
 		// this view has a fixed minimum width
@@ -393,18 +386,10 @@ TReplicantTray::MessageReceived(BMessage* message)
 #endif
 
 		case kToggleWorkspaces:
-			_SetShowWorkspaces(fWorkspaces == NULL);
-			break;
-
 		case kWorkspacesShown:
-		{
-			int32 count;
-			if (message->FindInt32("count", &count) != B_OK)
-				break;
-			static_cast<TBarApp*>(be_app)->Settings()->workspacesShown = count;
-			_SetShowWorkspaces(true);
+			// the bar keeps the workspaces, beside the tray
+			Window()->PostMessage(message, fBarView);
 			break;
-		}
 
 		case kRealignReplicants:
 realignReplicants:
@@ -479,7 +464,7 @@ TReplicantTray::ShowReplicantMenu(BPoint point)
 		menu->AddItem(item);
 		item = new BMenuItem(B_TRANSLATE("Show workspaces"),
 			new BMessage(kToggleWorkspaces));
-		item->SetMarked(fWorkspaces != NULL);
+		item->SetMarked(((TBarApp*)be_app)->Settings()->showWorkspaces);
 		menu->AddItem(item);
 		menu->SetTargetForItems(this);
 		BPoint where = ConvertToScreen(point);
@@ -1257,9 +1242,8 @@ TReplicantTray::AcceptAddon(BRect replicantFrame, BMessage* message)
  *	replicant.  replicant will flow to the right on its own
  */
 
-//!	Where the first row starts: the workspaces, then the icons.
 BPoint
-TReplicantTray::_FirstLocation() const
+TReplicantTray::LocationForReplicant(int32 index, float replicantWidth)
 {
 	BPoint loc(fTrayPadding, 0);
 	if (fBarView->Vertical() || fBarView->MiniState()) {
@@ -1273,14 +1257,6 @@ TReplicantTray::_FirstLocation() const
 		loc.y = floorf((fBarView->TeamMenuItemHeight() + 1
 			- fMaxReplicantHeight) / 2);
 	}
-	return loc;
-}
-
-
-BPoint
-TReplicantTray::LocationForReplicant(int32 index, float replicantWidth)
-{
-	BPoint loc = _FirstLocation();
 
 	// move clock vertically centered in first row next to replicants
 	fTime->MoveTo(Bounds().right - fTime->Bounds().Width() - fTrayPadding,
@@ -1296,10 +1272,6 @@ TReplicantTray::LocationForReplicant(int32 index, float replicantWidth)
 				loc.y + fMaxReplicantHeight);
 			if (row == 0 && !fTime->IsHidden(fTime)) {
 				rowRect.right -= fClockMargin + fTime->Frame().Width();
-				emptyRow = false;
-			}
-			if (row == 0 && fWorkspaces != NULL) {
-				rowRect.left += _WorkspacesReserve();
 				emptyRow = false;
 			}
 
@@ -1341,9 +1313,7 @@ TReplicantTray::LocationForReplicant(int32 index, float replicantWidth)
 		}
 	} else {
 		// horizontal
-		if (index == 0)
-			loc.x += _WorkspacesReserve();
-		else {
+		if (index > 0) {
 			// get the last replicant added for placement reference
 			BView* view = NULL;
 			fShelf->ReplicantAt(index - 1, &view);
@@ -1401,19 +1371,19 @@ TReplicantTray::RealignReplicants(int32 startIndex)
 	if (startIndex < 0)
 		startIndex = 0;
 
-	_PlaceWorkspaces();
-
 	int32 replicantCount = ReplicantCount();
-	if (replicantCount > 0 && _Paged()) {
+	if (replicantCount <= 0) {
+		_ShowAllPages();
+		return;
+	}
+
+	if (_Paged()) {
 		_LayoutPages();
 		return;
 	}
 	_ShowAllPages();
 
-	if (replicantCount == 0)
-		fRightBottomReplicant = BRect();
-			// none: GetPreferredSize() falls back to the minimum height
-	else if (startIndex == 0)
+	if (startIndex == 0)
 		fRightBottomReplicant.Set(0, 0, 0, 0);
 
 	BView* view = NULL;
@@ -1428,90 +1398,11 @@ TReplicantTray::RealignReplicants(int32 startIndex)
 			view->MoveTo(loc);
 	}
 
-	// the clock on the middle of the first row: the workspaces' if shown
-	if (fWorkspaces != NULL)
-		view = fWorkspaces;
-	else if (fShelf->ReplicantAt(0, &view) == NULL)
-		view = NULL;
-	if (view != NULL) {
+	// the clock on the middle of the first row of replicants
+	if (fShelf->ReplicantAt(0, &view) != NULL && view != NULL) {
 		const float middle = (view->Frame().top + view->Frame().bottom) / 2;
 		fTime->MoveTo(fTime->Frame().left,
 			floorf(middle - fTime->Bounds().Height() / 2));
-	}
-}
-
-
-//!	The room the workspaces take at the start of the first row.
-float
-TReplicantTray::_WorkspacesReserve() const
-{
-	return fWorkspaces != NULL
-		? fWorkspaces->Bounds().Width() + 1 + 2 * sIconGap + 1 : 0;
-}
-
-
-void
-TReplicantTray::_PlaceWorkspaces()
-{
-	if (fWorkspaces == NULL)
-		return;
-
-	const BPoint loc = _FirstLocation();
-	float maxWidth = 10000;
-	if (fBarView->Vertical()) {
-		// beside the clock in the first row
-		maxWidth = Bounds().Width() - loc.x - fTrayPadding - 2 * sIconGap;
-		if (!fTime->IsHidden(fTime))
-			maxWidth -= fClockMargin + fTime->Frame().Width();
-	}
-	fWorkspaces->ResizeTo(fWorkspaces->Bounds().Width(),
-		fMaxReplicantHeight - 1);
-	fWorkspaces->SetShown(
-		static_cast<TBarApp*>(be_app)->Settings()->workspacesShown, maxWidth);
-	fWorkspaces->MoveTo(loc);
-}
-
-
-void
-TReplicantTray::_AddWorkspaces()
-{
-	if (fWorkspaces != NULL)
-		return;
-	fWorkspaces = new TWorkspacesView(fMaxReplicantHeight);
-	AddChild(fWorkspaces);
-}
-
-
-void
-TReplicantTray::_SetShowWorkspaces(bool show)
-{
-	static_cast<TBarApp*>(be_app)->Settings()->showWorkspaces = show;
-	if (show)
-		_AddWorkspaces();
-	else if (fWorkspaces != NULL) {
-		RemoveChild(fWorkspaces);
-		delete fWorkspaces;
-		fWorkspaces = NULL;
-	}
-	RealignReplicants();
-	AdjustPlacement();
-	Invalidate();
-}
-
-
-//!	After a workspace switch: the range around the current one moves.
-void
-TReplicantTray::UpdateWorkspaces()
-{
-	if (fWorkspaces == NULL)
-		return;
-
-	const float width = fWorkspaces->Bounds().Width();
-	fWorkspaces->Update();
-	if (fWorkspaces->Bounds().Width() != width) {
-		// the number of workspaces changed
-		RealignReplicants();
-		AdjustPlacement();
 	}
 }
 
@@ -1539,7 +1430,7 @@ TReplicantTray::_LayoutPages()
 #else /* APP_VOS */
 	const float screenWidth = BScreen(B_MAIN_SCREEN_ID).Frame().Width();
 #endif /* APP_VOS */
-	const float left = _FirstLocation().x + _WorkspacesReserve();
+	const float left = fTrayPadding - 2;
 	const float clock = fTime->IsHidden(fTime)
 		? 0 : fClockMargin + fTime->Frame().Width();
 	// what the rest of the bar leaves of 95% of the screen

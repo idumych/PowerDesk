@@ -70,6 +70,7 @@ static const float kFloatGap = 8;
 #include "StatusView.h"
 #include "TimeView.h"
 #include "TeamMenuItem.h"
+#include "WorkspacesView.h"
 
 
 const int32 kDefaultRecentDocCount = 10;
@@ -150,6 +151,7 @@ TBarView::TBarView(BRect frame, bool vertical, bool left, bool top,
 	fBarMenuBar(NULL),
 	fExpandoMenuBar(NULL),
 	fTrayLocation(1),
+	fWorkspaces(NULL),
 	fIsRaised(false),
 	fMouseDownOutside(false),
 	fRefsRcvdOnly(true),
@@ -208,6 +210,11 @@ TBarView::TBarView(BRect frame, bool vertical, bool left, bool top,
 	fInlineScrollView = new TInlineScrollView(fExpandoMenuBar,
 		Vertical() ? B_VERTICAL : B_HORIZONTAL);
 	AddChild(fInlineScrollView);
+
+	if (fBarApp->Settings()->showWorkspaces) {
+		fWorkspaces = new TWorkspacesView();
+		AddChild(fWorkspaces);
+	}
 
 	// hide the expando menu bar in mini-mode
 	if (state == kMiniState)
@@ -280,6 +287,7 @@ TBarView::Draw(BRect)
 		StrokeLine(BPoint(frame.left, frame.top - 1),
 			BPoint(frame.right, frame.top -1));
 	}
+
 }
 
 
@@ -296,6 +304,20 @@ TBarView::MessageReceived(BMessage* message)
 		case kGetClockSettings:
 			fReplicantTray->MessageReceived(message);
 			break;
+
+		case kToggleWorkspaces:
+			_SetShowWorkspaces(fWorkspaces == NULL);
+			break;
+
+		case kWorkspacesShown:
+		{
+			int32 count;
+			if (message->FindInt32("count", &count) != B_OK)
+				break;
+			fBarApp->Settings()->workspacesShown = count;
+			_SetShowWorkspaces(true);
+			break;
+		}
 
 		case B_REFS_RECEIVED:
 			// received when an item is selected during DnD
@@ -545,6 +567,7 @@ TBarView::PlaceTray(bool vertSwap, bool leftSwap)
 
 	if (fReplicantTray->Time() != NULL)
 		fReplicantTray->Time()->Update();
+	_SizeWorkspaces();
 	if (Vertical()) {
 		// lay the icons out in rows at the tray's new width: after a switch
 		// from the bottom it still has the bar's, and they stay in one row
@@ -663,6 +686,7 @@ TBarView::PlaceApplicationBar()
 			expandoFrame.top = std::max(fDragRegion->Frame().bottom,
 				fBarMenuBar->Frame().bottom) + 1;
 		}
+		expandoFrame.top += _WorkspacesRowHeight();
 		expandoFrame.right = fBarApp->Settings()->width;
 		expandoFrame.bottom = State() == kFullState ? screenFrame.bottom
 			: Frame().bottom;
@@ -671,7 +695,8 @@ TBarView::PlaceApplicationBar()
 		expandoFrame.top = 0;
 		expandoFrame.bottom = TeamMenuItemHeight();
 		expandoFrame.left = screenFrame.left + fBarMenuBar->Frame().Width();
-		expandoFrame.right = screenFrame.right - fDragRegion->Frame().Width() - 1;
+		expandoFrame.right = screenFrame.right - fDragRegion->Frame().Width() - 1
+			- WorkspacesWidth();
 	}
 
 	fInlineScrollView->DetachScrollers();
@@ -686,6 +711,7 @@ TBarView::PlaceApplicationBar()
 	FitTrayToPill();
 		// PlaceTray() came before the apps were counted
 	fExpandoMenuBar->SizeWindow(0);
+	_PlaceWorkspaces();
 }
 
 
@@ -724,6 +750,7 @@ TBarView::GetPreferredWindowSize(BRect screenFrame, float* width,
 				windowHeight = std::max(fDragRegion->Frame().bottom,
 					fBarMenuBar->Frame().bottom);
 			}
+			windowHeight += _WorkspacesRowHeight();
 
 			if (State() == kExpandoState && fExpandoMenuBar != NULL) {
 				// top left or right
@@ -948,7 +975,7 @@ TBarView::_PillWidth() const
 			* fExpandoMenuBar->MaxHorizontalItemWidth();
 	}
 	return kPillPadding + fBarMenuBar->Frame().Width() + 1 + items
-		+ fDragRegion->Bounds().Width() + 1 + kPillPadding;
+		+ WorkspacesWidth() + fDragRegion->Bounds().Width() + 1 + kPillPadding;
 }
 
 
@@ -967,7 +994,7 @@ TBarView::PillWidthBesideTray() const
 	const float dragExtra = fDragRegion->DragRegionLocation() != kNoDragRegion
 		? gDragWidth + kGutter : 6;
 	return kPillPadding + fBarMenuBar->Frame().Width() + 1 + items
-		+ dragExtra + 1 + kPillPadding;
+		+ WorkspacesWidth() + dragExtra + 1 + kPillPadding;
 }
 
 
@@ -990,7 +1017,7 @@ void
 TBarView::_LayoutPill()
 {
 	const float items = Bounds().Width() + 1 - 2 * kPillPadding
-		- (fBarMenuBar->Frame().Width() + 1)
+		- (fBarMenuBar->Frame().Width() + 1) - WorkspacesWidth()
 		- (fDragRegion->Bounds().Width() + 1);
 
 	fBarMenuBar->MoveTo(kPillPadding, 0);
@@ -999,8 +1026,100 @@ TBarView::_LayoutPill()
 		fInlineScrollView->Bounds().Height());
 	fExpandoMenuBar->ResizeTo(std::max(0.0f, items - 1),
 		fExpandoMenuBar->Bounds().Height());
-	fDragRegion->MoveTo(fInlineScrollView->Frame().right + 1, 0);
+	fDragRegion->MoveTo(fInlineScrollView->Frame().right + 1
+		+ WorkspacesWidth(), 0);
+	_PlaceWorkspaces();
 	Invalidate();
+}
+
+
+/*!	The workspaces have a section of their own: along a horizontal bar
+	between the apps and the tray, in a corner a row under the logo and the
+	tray. Not in the mini layouts, which have no room.
+*/
+bool
+TBarView::_WorkspacesShown() const
+{
+	return fWorkspaces != NULL && !MiniState() && fTrayLocation != 0;
+}
+
+
+float
+TBarView::WorkspacesWidth() const
+{
+	return _WorkspacesShown() && !Vertical()
+		? fWorkspaces->Bounds().Width() + 1 : 0;
+}
+
+
+float
+TBarView::_WorkspacesRowHeight() const
+{
+	return _WorkspacesShown() && Vertical()
+		? fWorkspaces->Bounds().Height() + 1 : 0;
+}
+
+
+void
+TBarView::_SizeWorkspaces()
+{
+	if (fWorkspaces == NULL)
+		return;
+	if (!_WorkspacesShown()) {
+		if (!fWorkspaces->IsHidden())
+			fWorkspaces->Hide();
+		return;
+	}
+	if (fWorkspaces->IsHidden())
+		fWorkspaces->Show();
+
+	fWorkspaces->SetLayout(Vertical(), Vertical()
+		? fBarApp->Settings()->width
+		: std::max(TeamMenuItemHeight(),
+			kGutter + fReplicantTray->MaxReplicantHeight() + kGutter),
+		fBarApp->Settings()->workspacesShown);
+}
+
+
+void
+TBarView::_PlaceWorkspaces()
+{
+	if (!_WorkspacesShown())
+		return;
+	if (Vertical()) {
+		fWorkspaces->MoveTo(0, std::max(fDragRegion->Frame().bottom,
+			fBarMenuBar->Frame().bottom) + 1);
+	} else
+		fWorkspaces->MoveTo(fDragRegion->Frame().left - WorkspacesWidth(), 0);
+}
+
+
+void
+TBarView::_SetShowWorkspaces(bool show)
+{
+	fBarApp->Settings()->showWorkspaces = show;
+	if (show && fWorkspaces == NULL) {
+		fWorkspaces = new TWorkspacesView();
+		AddChild(fWorkspaces);
+	} else if (!show && fWorkspaces != NULL) {
+		RemoveChild(fWorkspaces);
+		delete fWorkspaces;
+		fWorkspaces = NULL;
+	}
+	UpdatePlacement();
+}
+
+
+//!	After a workspace switch: the range moves, the count may have changed.
+void
+TBarView::UpdateWorkspaces()
+{
+	if (!_WorkspacesShown())
+		return;
+	const BRect before = fWorkspaces->Bounds();
+	fWorkspaces->Update();
+	if (fWorkspaces->Bounds() != before)
+		UpdatePlacement();
 }
 
 

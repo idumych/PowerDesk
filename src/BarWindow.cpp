@@ -362,7 +362,7 @@ TBarWindow::WorkspaceActivated(int32 workspace, bool active)
 	}
 
 	if (active)
-		fBarView->ReplicantTray()->UpdateWorkspaces();
+		fBarView->UpdateWorkspaces();
 }
 
 

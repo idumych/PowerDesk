@@ -14,11 +14,14 @@
 #include <InterfaceDefs.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
+#include <Messenger.h>
 #include <PopUpMenu.h>
 #include <Screen.h>
 #include <String.h>
 #include <Window.h>
 #include <WindowInfo.h>
+
+#include <MessengerPrivate.h>
 
 #include "Look.h"
 #include "WindowMenu.h"
@@ -29,20 +32,34 @@
 
 
 static const uint32 kRefresh = 'WsRf';
-static const float kTileGap = 2;
-static const float kMinTileWidth = 14;
-	// narrower can't be read: fewer tiles are shown instead
+static const float kPadding = 8;
+	// from the section's edges to the tiles
+static const float kTileGap = 6;
+static const float kRadius = 3;
+static const float kMinTileWidth = 24;
+	// in a corner: narrower can't be read, so fewer tiles are shown
+static const float kMaxTileHeight = 40;
 static const int32 kShownChoices[] = { 3, 4, 5, 7, 9 };
 
 
-TWorkspacesView::TWorkspacesView(float height)
+static float
+screen_aspect()
+{
+	const BRect frame = BScreen(B_MAIN_SCREEN_ID).Frame();
+	return (frame.Width() + 1) / (frame.Height() + 1);
+}
+
+
+TWorkspacesView::TWorkspacesView()
 	:
-	BView(BRect(0, 0, 0, height - 1), "_deskbar_workspaces_",
+	BView(BRect(0, 0, 0, 0), "_deskbar_workspaces_",
 		B_FOLLOW_LEFT | B_FOLLOW_TOP, B_WILL_DRAW),
 	fRunner(NULL),
-	fShown(5),
-	fMaxWidth(10000),
-	fHover(-1)
+	fVertical(false),
+	fSize(0),
+	fShown(4),
+	fHover(-1),
+	fDropTarget(-1)
 {
 }
 
@@ -57,7 +74,7 @@ void
 TWorkspacesView::AttachedToWindow()
 {
 	BView::AttachedToWindow();
-	SetViewColor(B_TRANSPARENT_COLOR);
+	apply_desk_look(this);
 	_ReadWindows();
 
 	// windows open, close and move without telling the bar: look again
@@ -77,28 +94,20 @@ TWorkspacesView::DetachedFromWindow()
 
 
 void
-TWorkspacesView::SetShown(int32 shown, float maxWidth)
+TWorkspacesView::SetLayout(bool vertical, float size, int32 shown)
 {
+	fVertical = vertical;
+	fSize = size;
 	fShown = std::max((int32)1, shown);
-	fMaxWidth = maxWidth;
-
-	const int32 tiles = _Shown();
-	ResizeTo(tiles * _TileWidth() + (tiles - 1) * kTileGap,
-		Bounds().Height());
-	Invalidate();
+	_Resize();
 }
 
 
-//!	After a switch: the current workspace moved, and with it the range.
 void
 TWorkspacesView::Update()
 {
 	_ReadWindows();
-	const int32 tiles = _Shown();
-	const float width = tiles * _TileWidth() + (tiles - 1) * kTileGap;
-	if (width != Bounds().Width())
-		ResizeTo(width, Bounds().Height());
-	Invalidate();
+	_Resize();
 }
 
 
@@ -106,52 +115,79 @@ void
 TWorkspacesView::Draw(BRect updateRect)
 {
 	const desk_look look = current_desk_look();
-	BScreen screen(Window());
+	BScreen screen(B_MAIN_SCREEN_ID);
 	const BRect screenFrame = screen.Frame();
 	const int32 current = current_workspace();
 	const int32 first = _First();
+	const rgb_color empty = tint_color(look.background, B_LIGHTEN_1_TINT);
+	const rgb_color border = tint_color(look.background, B_DARKEN_2_TINT);
 
-	SetDrawingMode(B_OP_ALPHA);
+	// dividers: along the bottom between the apps and the workspaces, in a
+	// corner above and below their row
+	const BRect bounds = Bounds();
+	SetHighColor(look.separator);
+	if (fVertical) {
+		StrokeLine(bounds.LeftTop(), bounds.RightTop());
+		StrokeLine(bounds.LeftBottom(), bounds.RightBottom());
+	} else {
+		const float inset = floorf(bounds.Height() / 4);
+		StrokeLine(BPoint(0, inset), BPoint(0, bounds.bottom - inset));
+	}
+
 	for (int32 tile = 0; tile < _Shown(); tile++) {
 		const int32 workspace = first + tile;
 		const BRect frame = _TileFrame(tile);
 		const bool isCurrent = workspace == current;
+		const rgb_color desktop = screen.DesktopColor(workspace);
 
-		// the workspace's own desktop colour, faded unless it's the
-		// current one
-		rgb_color fill = screen.DesktopColor(workspace);
-		if (!isCurrent)
-			fill = mix_color(fill, look.background, 150);
-		if (tile == fHover)
-			fill = tint_color(fill, B_LIGHTEN_1_TINT);
+		// the current one in its desktop's colour, the others light
+		rgb_color fill = isCurrent ? desktop : empty;
+		if (!isCurrent && tile == fHover)
+			fill = tint_color(look.background, B_LIGHTEN_2_TINT);
 		SetHighColor(fill);
-		FillRoundRect(frame, 2, 2);
-		SetHighColor(isCurrent ? look.accent : look.separator);
-		StrokeRoundRect(frame, 2, 2);
+		FillRoundRect(frame, kRadius, kRadius);
 
-		// its windows, scaled down
-		const float scaleX = (frame.Width() - 2) / (screenFrame.Width() + 1);
-		const float scaleY = (frame.Height() - 2) / (screenFrame.Height() + 1);
-		BRect clip = frame.InsetByCopy(1, 1);
-		// the list runs front to back: draw it the other way
+		// its windows, scaled down, back to front
+		const BRect inside = frame.InsetByCopy(2, 2);
+		const float scaleX = (inside.Width() + 1) / (screenFrame.Width() + 1);
+		const float scaleY = (inside.Height() + 1)
+			/ (screenFrame.Height() + 1);
+		const rgb_color windowFill = isCurrent
+			? make_color(255, 255, 255) : mix_color(empty, desktop, 50);
+		const rgb_color windowBorder = isCurrent
+			? tint_color(desktop, B_DARKEN_4_TINT)
+			: tint_color(look.background, B_DARKEN_3_TINT);
 		for (size_t i = fWindows.size(); i-- > 0;) {
 			if ((fWindows[i].workspaces & (1UL << workspace)) == 0)
 				continue;
 			const BRect& w = fWindows[i].frame;
-			BRect outline(frame.left + 1 + floorf(w.left * scaleX),
-				frame.top + 1 + floorf(w.top * scaleY),
-				frame.left + 1 + ceilf(w.right * scaleX),
-				frame.top + 1 + ceilf(w.bottom * scaleY));
-			outline = outline & clip;
+			BRect outline(inside.left + floorf(w.left * scaleX),
+				inside.top + floorf(w.top * scaleY),
+				inside.left + ceilf(w.right * scaleX),
+				inside.top + ceilf(w.bottom * scaleY));
+			// a tiny window still shows
+			outline.right = std::max(outline.right, outline.left + 3);
+			outline.bottom = std::max(outline.bottom, outline.top + 2);
+			outline = outline & inside;
 			if (!outline.IsValid())
 				continue;
-			SetHighColor(255, 255, 255, isCurrent ? 220 : 140);
+			SetHighColor(windowFill);
 			FillRect(outline);
-			SetHighColor(0, 0, 0, isCurrent ? 160 : 90);
+			SetHighColor(windowBorder);
 			StrokeRect(outline);
 		}
+
+		SetHighColor(isCurrent ? tint_color(desktop, B_DARKEN_2_TINT)
+			: border);
+		StrokeRoundRect(frame, kRadius, kRadius);
+		if (tile == fDropTarget) {
+			// an app's button over it: where its windows would go
+			SetHighColor(look.accent);
+			StrokeRoundRect(frame, kRadius, kRadius);
+			StrokeRoundRect(frame.InsetByCopy(1, 1), kRadius - 1,
+				kRadius - 1);
+		}
 	}
-	SetDrawingMode(B_OP_COPY);
 }
 
 
@@ -177,7 +213,7 @@ TWorkspacesView::MouseDown(BPoint where)
 		menu->AddSeparatorItem();
 		menu->AddItem(new BMenuItem(B_TRANSLATE("Hide workspaces"),
 			new BMessage(kToggleWorkspaces)));
-		// the tray keeps the setting and lays itself out again
+		// the bar keeps the setting and lays itself out again
 		menu->SetTargetForItems(Parent());
 
 		BPoint screenWhere = ConvertToScreen(where);
@@ -186,9 +222,9 @@ TWorkspacesView::MouseDown(BPoint where)
 		return;
 	}
 
-	const int32 workspace = _WorkspaceAt(where);
-	if (workspace >= 0 && workspace != current_workspace())
-		activate_workspace(workspace);
+	const int32 tile = _TileAt(where);
+	if (tile >= 0 && _First() + tile != current_workspace())
+		activate_workspace(_First() + tile);
 }
 
 
@@ -196,14 +232,16 @@ void
 TWorkspacesView::MouseMoved(BPoint where, uint32 transit,
 	const BMessage* dragMessage)
 {
-	int32 hover = -1;
-	if (transit != B_EXITED_VIEW && transit != B_OUTSIDE_VIEW) {
-		const int32 workspace = _WorkspaceAt(where);
-		if (workspace >= 0)
-			hover = workspace - _First();
-	}
-	if (hover != fHover) {
+	const bool inside = transit != B_EXITED_VIEW && transit != B_OUTSIDE_VIEW;
+	const int32 tile = inside ? _TileAt(where) : -1;
+	const bool appDrag = dragMessage != NULL
+		&& dragMessage->what == kMoveTeamToWorkspace;
+
+	const int32 hover = dragMessage == NULL ? tile : -1;
+	const int32 dropTarget = appDrag ? tile : -1;
+	if (hover != fHover || dropTarget != fDropTarget) {
 		fHover = hover;
+		fDropTarget = dropTarget;
 		Invalidate();
 	}
 	BView::MouseMoved(where, transit, dragMessage);
@@ -213,24 +251,42 @@ TWorkspacesView::MouseMoved(BPoint where, uint32 transit,
 void
 TWorkspacesView::MessageReceived(BMessage* message)
 {
-	if (message->what == kRefresh) {
-		_ReadWindows();
-		Invalidate();
-		return;
+	switch (message->what) {
+		case kRefresh:
+			_ReadWindows();
+			Invalidate();
+			break;
+
+		case kMoveTeamToWorkspace:
+		{
+			if (!message->WasDropped())
+				break;
+			const int32 tile = _TileAt(ConvertFromScreen(
+				message->DropPoint()));
+			fDropTarget = -1;
+			if (tile >= 0)
+				_MoveTeams(message, _First() + tile);
+			Invalidate();
+			break;
+		}
+
+		default:
+			BView::MessageReceived(message);
+			break;
 	}
-	BView::MessageReceived(message);
 }
 
 
 bool
 TWorkspacesView::GetToolTipAt(BPoint point, BToolTip** _tip)
 {
-	const int32 workspace = _WorkspaceAt(point);
-	if (workspace < 0) {
+	const int32 tile = _TileAt(point);
+	if (tile < 0) {
 		SetToolTip((const char*)NULL);
 		return BView::GetToolTipAt(point, _tip);
 	}
 
+	const int32 workspace = _First() + tile;
 	int32 windows = 0;
 	for (size_t i = 0; i < fWindows.size(); i++) {
 		if ((fWindows[i].workspaces & (1UL << workspace)) != 0)
@@ -263,44 +319,69 @@ TWorkspacesView::_First() const
 int32
 TWorkspacesView::_Shown() const
 {
-	const int32 fit = (int32)((fMaxWidth + kTileGap)
-		/ (kMinTileWidth + kTileGap));
-	return std::max((int32)1,
-		std::min(std::min(fShown, count_workspaces()), fit));
-}
-
-
-//!	The screen's shape at the tray's height, narrower if room is short.
-float
-TWorkspacesView::_TileWidth() const
-{
-	BScreen screen(B_MAIN_SCREEN_ID);
-	const BRect frame = screen.Frame();
-	float width = floorf(Bounds().Height() * (frame.Width() + 1)
-		/ (frame.Height() + 1));
-	const int32 tiles = _Shown();
-	const float room = floorf((fMaxWidth - (tiles - 1) * kTileGap) / tiles);
-	return std::max(6.0f, std::min(width, room));
-}
-
-
-int32
-TWorkspacesView::_WorkspaceAt(BPoint where) const
-{
-	for (int32 tile = 0; tile < _Shown(); tile++) {
-		if (_TileFrame(tile).Contains(where))
-			return _First() + tile;
+	int32 shown = std::min(fShown, count_workspaces());
+	if (fVertical) {
+		const int32 fit = (int32)((fSize - 2 * kPadding + kTileGap)
+			/ (kMinTileWidth + kTileGap));
+		shown = std::min(shown, fit);
 	}
-	return -1;
+	return std::max((int32)1, shown);
 }
 
 
 BRect
 TWorkspacesView::_TileFrame(int32 tile) const
 {
-	const float width = _TileWidth();
-	const float left = tile * (width + kTileGap);
-	return BRect(left, 0, left + width - 1, Bounds().Height());
+	const int32 tiles = _Shown();
+	float width, height, left, top;
+	if (fVertical) {
+		// the row's width shared out, the screen's shape, not too tall
+		width = floorf((fSize - 2 * kPadding - (tiles - 1) * kTileGap)
+			/ tiles);
+		height = std::min(kMaxTileHeight, roundf(width / screen_aspect()));
+		left = floorf((fSize - tiles * width - (tiles - 1) * kTileGap) / 2);
+		top = kPadding;
+	} else {
+		// about two fifths of the bar's height, the screen's shape
+		height = std::max(14.0f, std::min(30.0f, roundf(fSize * 0.38f)));
+		width = roundf(height * screen_aspect());
+		left = 1 + kPadding;
+		top = floorf((fSize - height) / 2);
+	}
+	left += tile * (width + kTileGap);
+	return BRect(left, top, left + width - 1, top + height - 1);
+}
+
+
+int32
+TWorkspacesView::_TileAt(BPoint where) const
+{
+	for (int32 tile = 0; tile < _Shown(); tile++) {
+		// half of each gap counts as the tile beside it, so a drop lands
+		BRect frame = _TileFrame(tile);
+		frame.InsetBy(-kTileGap / 2, -kTileGap / 2);
+		if (frame.Contains(where))
+			return tile;
+	}
+	return -1;
+}
+
+
+void
+TWorkspacesView::_Resize()
+{
+	const BRect last = _TileFrame(_Shown() - 1);
+	float width, height;
+	if (fVertical) {
+		width = fSize - 1;
+		height = last.bottom + kPadding + 1;
+	} else {
+		width = last.right + kPadding;
+		height = fSize - 1;
+	}
+	if (width != Bounds().Width() || height != Bounds().Height())
+		ResizeTo(width, height);
+	Invalidate();
 }
 
 
@@ -330,4 +411,40 @@ TWorkspacesView::_ReadWindows()
 		free(info);
 	}
 	free(tokens);
+}
+
+
+/*!	Moves the windows of the teams in \a message to \a workspace, through
+	each window's "Workspaces" scripting property: another app's windows
+	can't be moved directly. Windows on every workspace stay there.
+*/
+void
+TWorkspacesView::_MoveTeams(const BMessage* message, int32 workspace)
+{
+	team_id team;
+	for (int32 index = 0;
+			message->FindInt32("be:team", index, &team) == B_OK; index++) {
+		int32 tokenCount = 0;
+		int32* tokens = get_token_list(team, &tokenCount);
+		if (tokens == NULL)
+			continue;
+		for (int32 i = 0; i < tokenCount; i++) {
+			client_window_info* info = get_window_info(tokens[i]);
+			if (info == NULL)
+				continue;
+			if (TWindowMenu::WindowShouldBeListed(info)
+				&& info->workspaces != B_ALL_WORKSPACES) {
+				BMessenger messenger;
+				BMessenger::Private(messenger).SetTo(info->team,
+					info->client_port, info->client_token);
+				BMessage set(B_SET_PROPERTY);
+				set.AddSpecifier("Workspaces");
+				set.AddInt32("data", 1L << workspace);
+				messenger.SendMessage(&set, (BHandler*)NULL, 500000);
+			}
+			free(info);
+		}
+		free(tokens);
+	}
+	_ReadWindows();
 }

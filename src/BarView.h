@@ -75,6 +75,7 @@ class TDragRegion;
 class TResizeControl;
 class TInlineScrollView;
 class TTeamMenuItem;
+class TWorkspacesView;
 
 class TBarView : public BView {
 public:
@@ -169,6 +170,9 @@ public:
 			TReplicantTray*		ReplicantTray() const { return fReplicantTray; }
 			float			PillWidthBesideTray() const;
 			void			FitTrayToPill();
+			//!	The room the workspaces take along the bottom, or 0.
+			float			WorkspacesWidth() const;
+			void			UpdateWorkspaces();
 
 			float			TeamMenuItemHeight() const;
 			float			TabHeight() const { return fTabHeight; };
@@ -193,6 +197,11 @@ private:
 			void			_ApplyLook(BView* view);
 			float			_PillWidth() const;
 			void			_LayoutPill();
+			bool			_WorkspacesShown() const;
+			float			_WorkspacesRowHeight() const;
+			void			_SizeWorkspaces();
+			void			_PlaceWorkspaces();
+			void			_SetShowWorkspaces(bool show);
 			void			_ApplyLook(BView* view, rgb_color previous,
 								bool replicant);
 
@@ -206,6 +215,7 @@ private:
 			TDragRegion*	fDragRegion;
 			TResizeControl*	fResizeControl;
 			TReplicantTray*	fReplicantTray;
+			TWorkspacesView*	fWorkspaces;
 
 			bool			fIsRaised : 1;
 			bool			fMouseDownOutside : 1;

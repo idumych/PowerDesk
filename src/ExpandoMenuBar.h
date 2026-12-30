@@ -116,6 +116,7 @@ private:
 			void			RemoveTeam(team_id team, bool partial);
 
 			void			_FinishedDrag(bool invoke = false);
+			bool			_DragTeam(TTeamMenuItem* item, BPoint where);
 
 			void			_ShowPreview(TTeamMenuItem* item);
 

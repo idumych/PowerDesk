@@ -28,9 +28,12 @@ look.** It *is* the Deskbar (same signature, settings and translations), so
   a dot for each window (up to three), and the tray with the time over the
   date. With many tray icons the bar grows to 95% of the screen's width,
   then the icons come in pages, with an arrow before the clock.
-- **Workspaces** (off at first): a few workspaces around the current one,
-  each in its desktop colour with outlines of its windows, at the start of
-  the tray. Clicking one switches to it. Turn it on from the tray's
+- **Workspaces** (off at first): a tile for each workspace around the
+  current one, with outlines of its windows; the current one is in its
+  desktop's colour. Along the bottom they sit between the apps and the
+  tray; in a corner they get a row of their own under the logo and the
+  tray. Clicking a tile switches to it, and dragging an app's button onto
+  one moves that app's windows there. Turn it on from the tray's
   right-click menu (on the clock or empty tray space): **Show workspaces**.
   It shows 4 at first; its own right-click menu picks 3, 4, 5, 7 or 9, or
   hides it.

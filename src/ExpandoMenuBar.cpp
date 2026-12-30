@@ -46,6 +46,7 @@ All rights reserved.
 
 #include <Autolock.h>
 #include <Bitmap.h>
+#include <math.h>
 #include <Collator.h>
 #include <ControlLook.h>
 #include <Debug.h>
@@ -74,6 +75,7 @@ All rights reserved.
 #include "WindowPreview.h"
 #include "WindowMenu.h"
 #include "WindowMenuItem.h"
+#include "WorkspacesView.h"
 
 
 bool TExpandoMenuBar::sDoMonitor = false;
@@ -302,6 +304,12 @@ TExpandoMenuBar::MouseDown(BPoint where)
 	if (teamItem == NULL)
 		return BMenuBar::MouseDown(where);
 
+	// dragged onto the workspaces, it moves the app's windows there
+	if ((buttons & B_PRIMARY_MOUSE_BUTTON) != 0 && modifiers == 0
+		&& _DragTeam(teamItem, where)) {
+		return;
+	}
+
 	// check for three finger salute, a.k.a. Vulcan Death Grip
 	if (teamItem->HandleMouseDown(where))
 		return;
@@ -343,6 +351,14 @@ TExpandoMenuBar::MouseDown(BPoint where)
 void
 TExpandoMenuBar::MouseMoved(BPoint where, uint32 code, const BMessage* message)
 {
+	// an app's own button on its way to the workspaces: not a file drop,
+	// and no preview
+	if (message != NULL && message->what == kMoveTeamToWorkspace) {
+		fLastMousedOverItem = NULL;
+		_ShowPreview(NULL);
+		return;
+	}
+
 	int32 buttons;
 	BMessage* currentMessage = Window()->CurrentMessage();
 	if (currentMessage == NULL
@@ -986,6 +1002,7 @@ TExpandoMenuBar::MaxHorizontalWidth()
 	return BScreen(B_MAIN_SCREEN_ID).Frame().Width()
 #endif /* APP_VOS */
 		- fBarView->DragRegion()->Frame().Width() - 1
+		- fBarView->WorkspacesWidth()
 		- fBarView->BarMenuBar()->Frame().Width();
 }
 
@@ -1227,6 +1244,43 @@ TExpandoMenuBar::_ShowPreview(TTeamMenuItem* item)
 
 	fPreview->ShowFor(item->Teams(), item->Icon(),
 		ConvertToScreen(item->Frame()), Window()->Frame(), Vertical());
+}
+
+
+/*!	With the workspaces shown, a press on an app's button that moves a few
+	pixels within a quarter of a second drags the app, to drop on a
+	workspace. Otherwise the press is a click, as before.
+*/
+bool
+TExpandoMenuBar::_DragTeam(TTeamMenuItem* item, BPoint where)
+{
+	if (!static_cast<TBarApp*>(be_app)->Settings()->showWorkspaces)
+		return false;
+
+	const bigtime_t start = system_time();
+	BPoint point;
+	uint32 buttons;
+	do {
+		snooze(10000);
+		GetMouse(&point, &buttons, false);
+		if (buttons == 0)
+			return false;
+		if (fabs(point.x - where.x) < 5 && fabs(point.y - where.y) < 5)
+			continue;
+
+		BMessage drag(kMoveTeamToWorkspace);
+		for (int32 i = 0; i < item->Teams()->CountItems(); i++)
+			drag.AddInt32("be:team", (addr_t)item->Teams()->ItemAt(i));
+		if (item->Icon() != NULL) {
+			BBitmap* icon = new BBitmap(item->Icon());
+			DragMessage(&drag, icon, B_OP_ALPHA,
+				BPoint(icon->Bounds().Width() / 2,
+					icon->Bounds().Height() / 2));
+		} else
+			DragMessage(&drag, item->Frame());
+		return true;
+	} while (system_time() - start < 250000);
+	return false;
 }
 
 
