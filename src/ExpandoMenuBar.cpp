@@ -1021,8 +1021,6 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 	TExpandoMenuBar* teamMenu = (TExpandoMenuBar*)arg;
 
 	while (teamMenu->sDoMonitor) {
-		sMonLocker.Lock();
-
 		// Count each application's windows, for its badge or dots, with the
 		// window unlocked: it's two app_server calls a window.
 		std::vector<std::pair<TTeamMenuItem*, BList> > apps;
@@ -1041,6 +1039,10 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 		std::vector<int32> counts;
 		for (size_t i = 0; i < apps.size(); i++)
 			counts.push_back(TWindowMenu::CountWindows(&apps[i].second));
+
+		// only now: RemoveTeam() waits for this with the window locked, and
+		// this low-priority thread must not keep it through the counting
+		sMonLocker.Lock();
 
 		if (teamMenu->Window()->LockWithTimeout(50000) == B_OK) {
 			// the apps still listed get their counts (an address reused by a

@@ -41,8 +41,8 @@ static const float kGap = 8.0f;
 static const float kOffset = 8.0f;
 	// how far the panel floats off the bar
 
-// shortcut: at most six windows are shown, enough to stay narrower than the
-// screen; more than that wants a panel that scrolls.
+// shortcut: at most six windows are shown, fewer when the room beside the
+// bar is narrower; more than that wants a panel that scrolls.
 static const int32 kMaxCards = 6;
 
 
@@ -66,7 +66,7 @@ public:
 	virtual	void				Draw(BRect updateRect);
 
 			bool				SetWindows(const BList* team,
-									const BBitmap* icon);
+									const BBitmap* icon, float maxWidth);
 			void				Refresh();
 
 			BSize				PanelSize() const { return fPanelSize; };
@@ -134,7 +134,8 @@ TPreviewView::_LabelHeight() const
 	has to be. False where the application has no window to show.
 */
 bool
-TPreviewView::SetWindows(const BList* team, const BBitmap* icon)
+TPreviewView::SetWindows(const BList* team, const BBitmap* icon,
+	float maxWidth)
 {
 	_Clear();
 
@@ -179,6 +180,14 @@ TPreviewView::SetWindows(const BList* team, const BBitmap* icon)
 
 	// one width for every card, so the panel reads as a row
 	fCardWidth = std::min(widest, ceilf(thumbHeight * 16.0f / 9.0f));
+
+	// no wider than the room beside the bar: over the bar, the panel would
+	// take the pointer off it, and hide and come back over and over
+	while (fCards.size() > 1 && fCards.size() * (fCardWidth + kGap) - kGap
+			+ 2 * kPad > maxWidth) {
+		fCards.pop_back();
+	}
+
 	if (icon != NULL && icon->IsValid())
 		fIcon = new BBitmap(icon);
 
@@ -365,7 +374,15 @@ TWindowPreview::ShowFor(const BList* team, const BBitmap* icon,
 	if (!Lock())
 		return;
 
-	if (!fView->SetWindows(team, icon)) {
+	// the room on the bar's open side
+	BRect screen(BScreen(this).Frame());
+	float maxWidth = screen.Width() - 2 * kOffset;
+	if (vertical) {
+		maxWidth = std::max(barFrame.left - screen.left,
+			screen.right - barFrame.right) - 2 * kOffset;
+	}
+
+	if (!fView->SetWindows(team, icon, maxWidth)) {
 		Unlock();
 		HideNow();
 		return;
