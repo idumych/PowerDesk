@@ -538,13 +538,15 @@ TExpandoMenuBar::BuildItems()
 			} else
 				AddItem(item);
 
-			// add window items back
+			// add window items back; what is reused is cleared from itemList
 			int32 index = itemList.IndexOf(item);
+			itemList.ReplaceItem(index, NULL);
 			TWindowMenuItem* windowItem;
 			TWindowMenu* submenu = dynamic_cast<TWindowMenu*>(item->Submenu());
 			bool hasWindowItems = false;
 			while ((windowItem = dynamic_cast<TWindowMenuItem*>(
 					(BMenuItem*)(itemList.ItemAt(++index)))) != NULL) {
+				itemList.ReplaceItem(index, NULL);
 				if (Vertical())
 					AddItem(windowItem);
 				else {
@@ -570,6 +572,20 @@ TExpandoMenuBar::BuildItems()
 	for (int32 i = 0; i < teamCount; i++)
 		delete (BarTeamInfo*)fTeamList.ItemAt(i);
 	fTeamList.MakeEmpty();
+
+	// items of teams that quit before this rebuild, and their window items
+	for (int32 i = 0; i < itemCount; i++) {
+		BMenuItem* dropped = (BMenuItem*)itemList.ItemAt(i);
+		if (dropped == NULL)
+			continue;
+		if (dropped == fPreviousDragTargetItem)
+			fPreviousDragTargetItem = NULL;
+		if (dropped == fLastMousedOverItem)
+			fLastMousedOverItem = NULL;
+		if (dropped == fLastClickedItem)
+			fLastClickedItem = NULL;
+		delete dropped;
+	}
 
 	if (CountItems() == 0) {
 		// If we're empty, BMenuBar::AttachedToWindow() resizes us to some
@@ -653,7 +669,6 @@ void
 TExpandoMenuBar::AddTeam(BList* team, BBitmap* icon, char* name,
 	char* signature)
 {
-#ifdef APP_VOS
 	// A launch notice can arrive after a snapshot rebuild already listed the
 	// app. Merge instead of listing it twice.
 	int32 existing = CountItems();
@@ -676,7 +691,6 @@ TExpandoMenuBar::AddTeam(BList* team, BBitmap* icon, char* name,
 		return;
 	}
 
-#endif /* APP_VOS */
 	TTeamMenuItem* item = new TTeamMenuItem(team, icon, name, signature);
 
 	desk_settings* settings = static_cast<TBarApp*>(be_app)->Settings();
