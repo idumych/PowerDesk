@@ -1,0 +1,19 @@
+{
+  "name": "PowerDesk 0.3.0",
+  "title": ["Every workspace,", "one glance away."],
+  "subtitle": ["A workspaces widget in the tray, and a tray",
+               "that pages instead of overflowing."],
+  "chips": [["Workspaces", "widget"], ["Tray", "pages"], ["Renku OS", "x86_64"]],
+  "footer": "Off by default  ·  3 to 9 tiles  ·  bottom or corner",
+  "style": "beos",
+  "cards": [
+    {"path": "../screenshots/renku-bottom-0.3.0.png", "caption": "Along the bottom",
+     "crop": [320, 700, 960, 800], "x": 560, "y": 60, "width": 520, "angle": -3},
+    {"path": "../screenshots/renku-corner-0.3.0.png", "caption": "In a corner",
+     "crop": [1080, 0, 1280, 260], "x": 1060, "y": 150, "width": 190, "angle": 4},
+    {"path": "../screenshots/renku-workspaces-menu-0.3.0.png", "caption": "Pick how many",
+     "crop": [580, 650, 1000, 800], "x": 600, "y": 250, "width": 400, "angle": -1},
+    {"path": "../screenshots/renku-workspaces.png", "caption": "Hover for details",
+     "x": 640, "y": 440, "width": 470, "angle": 2}
+  ]
+}
