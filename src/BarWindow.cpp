@@ -39,13 +39,6 @@ All rights reserved.
 
 #include "BarWindow.h"
 
-#ifdef APP_VOS
-// V\OS's app_server doesn't round windows: the bar stays square.
-static const uint32 kRoundedWindow = 0;
-#else
-// B_ROUNDED_WINDOW, until Renku's headers have it
-static const uint32 kRoundedWindow = 0x20000000;
-#endif
 
 #include <stdio.h>
 
@@ -71,6 +64,7 @@ static const uint32 kRoundedWindow = 0x20000000;
 #include "BarMenuBar.h"
 #include "BarView.h"
 #include "DeskbarUtils.h"
+#include "Look.h"
 #include "DeskbarMenu.h"
 #include "ExpandoMenuBar.h"
 #include "StatusView.h"

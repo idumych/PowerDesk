@@ -42,6 +42,7 @@ All rights reserved.
 
 
 class BMessage;
+class BString;
 
 
 extern const char* const kDeskbarMenuEntriesFileName;
@@ -54,6 +55,7 @@ status_t GetDeskbarDataDirectory(BPath& _path);
 
 #ifdef APP_VOS
 void ShowLaunchAlert(const char* signature, status_t error);
+bool GetForeignAppTitle(const char* signature, BString& _title);
 
 #endif /* APP_VOS */
 

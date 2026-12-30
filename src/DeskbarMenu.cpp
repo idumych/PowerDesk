@@ -637,12 +637,7 @@ TRecentsMenu::AddRecents(int32 count)
 #ifdef APP_VOS
 				// Foreign programs: the launcher's title, not the file name.
 				BString name(model.Name());
-				char title[B_MIME_TYPE_LENGTH];
-				if (strncasecmp(signature, "application/x-vnd.vos-x-", 24) == 0
-					&& BMimeType(signature).GetShortDescription(title) == B_OK
-					&& title[0] != '\0') {
-					name = title;
-				}
+				GetForeignAppTitle(signature, name);
 
 #endif /* APP_VOS */
 				ModelMenuItem* item = NULL;

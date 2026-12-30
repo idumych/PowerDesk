@@ -391,8 +391,11 @@ TExpandoMenuBar::MouseMoved(BPoint where, uint32 code, const BMessage* message)
 				fLastMousedOverItem = item;
 				_ShowPreview(teamItem);
 			}
-		} else
+		} else {
+			// back on the same app, its preview comes up again
+			fLastMousedOverItem = NULL;
 			_ShowPreview(NULL);
+		}
 
 		BMenuBar::MouseMoved(where, code, message);
 		return;
@@ -1023,9 +1026,11 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 		// Count each application's windows, for its badge or dots, with the
 		// window unlocked: it's two app_server calls a window.
 		std::vector<std::pair<TTeamMenuItem*, BList> > apps;
-		if (!teamMenu->Window()->IsHidden()
-			&& teamMenu->Window()->LockWithTimeout(50000) == B_OK) {
-			for (int32 i = 0; i < teamMenu->CountItems(); i++) {
+		if (teamMenu->Window()->LockWithTimeout(50000) == B_OK) {
+			// auto-hide hides the bar's view, not its window
+			for (int32 i = 0; teamMenu->fBarView != NULL
+					&& !teamMenu->fBarView->IsHidden()
+					&& i < teamMenu->CountItems(); i++) {
 				TTeamMenuItem* app
 					= dynamic_cast<TTeamMenuItem*>(teamMenu->ItemAt(i));
 				if (app != NULL)
@@ -1071,7 +1076,9 @@ TExpandoMenuBar::monitor_team_windows(void* arg)
 					continue;
 
 				teamItem = static_cast<TTeamMenuItem*>(teamMenu->ItemAt(i));
-				if (teamItem->IsExpanded()) {
+				// a horizontal bar lists no windows, even for an item left
+				// expanded from a vertical one
+				if (teamMenu->Vertical() && teamItem->IsExpanded()) {
 					int32 teamCount = teamItem->Teams()->CountItems();
 					for (int32 j = 0; j < teamCount; j++) {
 						// The following code is almost a copy/paste from

@@ -434,8 +434,9 @@ TBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 		|| whereScreen.y == screenFrame.top
 		|| whereScreen.y == screenFrame.bottom;
 
-	// Auto-Raise and Auto-Hide
-	if (!Window()->Frame().Contains(whereScreen)) {
+	// Auto-Raise and Auto-Hide; a floating bar counts the gap to the edge
+	if (!Window()->Frame().InsetByCopy(-kFloatGap, -kFloatGap)
+			.Contains(whereScreen)) {
 		// lower Deskbar
 		if (!alwaysOnTop && autoRaise && fIsRaised && !fMouseDownOutside)
 			RaiseDeskbar(false);
@@ -771,8 +772,10 @@ TBarView::PositionWindow(BRect screenFrame)
 	if (AcrossBottom())
 		moveLoc.x = floorf((screenFrame.Width() - windowWidth) / 2);
 
-	// in a corner or along the bottom, the bar floats off the screen's edges
-	if (AcrossBottom() || (Vertical() && State() == kExpandoState)) {
+	// in a corner or along the bottom, the bar floats off the screen's edges;
+	// hidden, it stays on the edge, where the pointer brings it back
+	if ((AcrossBottom() || (Vertical() && State() == kExpandoState))
+		&& !(fBarApp->Settings()->autoHide && IsHidden())) {
 		if (Vertical())
 			moveLoc.x += Left() ? kFloatGap : -kFloatGap;
 		moveLoc.y += Top() && Vertical() ? kFloatGap : -kFloatGap;

@@ -171,11 +171,10 @@ ShowLaunchAlert(const char* signature, status_t error)
 	// prefer the app's file name over its signature in the alert
 	const char* name = signature;
 	BPath path;
-	app_info info;
-	if (signature != NULL
-		&& be_roster->GetAppInfo(signature, &info) == B_OK) {
-		name = info.ref.name;
-		BEntry entry(&info.ref, true);
+	entry_ref ref;
+	if (signature != NULL && be_roster->FindApp(signature, &ref) == B_OK) {
+		name = ref.name;
+		BEntry entry(&ref, true);
 		entry.GetPath(&path);
 	}
 
@@ -204,5 +203,25 @@ ShowLaunchAlert(const char* signature, status_t error)
 		NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetFlags(alert->Flags() | B_CLOSE_ON_ESCAPE);
 	alert->Go();
+}
+
+
+/*!	X clients run through an interpreter (java, python) have the interpreter
+	as app file: their type's description is the launcher's title. Sets
+	\a _title to it for such a signature.
+*/
+bool
+GetForeignAppTitle(const char* signature, BString& _title)
+{
+	char title[B_MIME_TYPE_LENGTH];
+	if (signature == NULL
+		|| strncasecmp(signature, "application/x-vnd.vos-x-", 24) != 0
+		|| BMimeType(signature).GetShortDescription(title) != B_OK
+		|| title[0] == '\0') {
+		return false;
+	}
+
+	_title = title;
+	return true;
 #endif /* APP_VOS */
 }

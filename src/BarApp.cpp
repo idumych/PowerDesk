@@ -1037,15 +1037,7 @@ TBarApp::_AddTeamLocked(team_id team, uint32 flags, const char* sig,
 #ifdef APP_VOS
 	// X clients run through an interpreter (java, python) have the
 	// interpreter as app file: the entry's own name is the type's description.
-	if (strncasecmp(sig, "application/x-vnd.vos-x-", 24) == 0) {
-		BMimeType sigMime(sig);
-		char description[B_MIME_TYPE_LENGTH];
-		if (sigMime.InitCheck() == B_OK
-			&& sigMime.GetShortDescription(description) == B_OK
-			&& description[0] != '\0') {
-			name = description;
-		}
-	}
+	GetForeignAppTitle(sig, name);
 
 #endif /* APP_VOS */
 	BarTeamInfo* barInfo = new BarTeamInfo(new BList(), flags, strdup(sig),

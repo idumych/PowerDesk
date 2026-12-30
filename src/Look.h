@@ -56,4 +56,13 @@ void		apply_desk_look(BView* view);
 void		draw_desk_highlight(BView* view, BRect frame, bool vertical);
 
 
+// the window flag for rounded corners: B_ROUNDED_WINDOW, until Renku's
+// headers have it; V\OS's app_server doesn't round windows
+#ifdef APP_VOS
+static const uint32 kRoundedWindow = 0;
+#else
+static const uint32 kRoundedWindow = 0x20000000;
+#endif
+
+
 #endif	// DESK_LOOK_H

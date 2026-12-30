@@ -195,11 +195,12 @@ TTeamMenuItem::HandleMouseDown(BPoint where)
 		return true;
 	} else if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
 		// right click - the team's window controls
+		// synchronous: the items use fTeam, which goes when the app quits
 		BPopUpMenu* controls = TWindowMenu::NewControlMenu(fTeam);
-		controls->SetAsyncAutoDestruct(true);
 		BPoint point = menu->ConvertToScreen(where);
 		controls->Go(point, true, true, BRect(point - BPoint(4.0f, 4.0f),
-			point + BPoint(4.0f, 4.0f)), true);
+			point + BPoint(4.0f, 4.0f)), false);
+		delete controls;
 		return true;
 	}
 
@@ -468,19 +469,20 @@ TTeamMenuItem::ToggleExpandState(bool resizeWindow)
 			if (locked)
 				sub->UnlockLooper();
 
-			if (sub->CountItems() > 1) {
+			TWindowMenuItem* windowItem
+				= dynamic_cast<TWindowMenuItem*>(sub->ItemAt(0));
+			if (windowItem != NULL && windowItem->ID() >= 0) {
 				TExpandoMenuBar* parent = static_cast<TExpandoMenuBar*>(Menu());
 				int myindex = parent->IndexOf(this) + 1;
 
-				TWindowMenuItem* windowItem = NULL;
+				// the windows come first (not "No windows", whose ID is -1)
 				int32 childIndex = 0;
-				int32 totalChildren = sub->CountItems() - 4;
-					// hide, show, close, separator.
-				for (; childIndex < totalChildren; childIndex++) {
-					windowItem = static_cast<TWindowMenuItem*>
-						(sub->RemoveItem((int32)0));
+				while ((windowItem = dynamic_cast<TWindowMenuItem*>(
+						sub->ItemAt(0))) != NULL && windowItem->ID() >= 0) {
+					sub->RemoveItem((int32)0);
 					parent->AddItem(windowItem, myindex + childIndex);
 					windowItem->SetExpanded(true);
+					childIndex++;
 				}
 				sub->SetExpanded(true, myindex + childIndex);
 

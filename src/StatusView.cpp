@@ -605,6 +605,7 @@ TReplicantTray::HandleEntryUpdate(BMessage* message)
 			ino_t todirectory;
 			ino_t node;
 #else /* APP_VOS */
+			entry_ref fromDir;
 			entry_ref toDir;
 			node_ref node;
 #endif /* APP_VOS */
@@ -626,9 +627,11 @@ TReplicantTray::HandleEntryUpdate(BMessage* message)
 				MoveItem(&ref, todirectory);
 #else /* APP_VOS */
 			if (message->FindNodeRef("virtual:node", &node) == B_OK
+				&& message->FindRef("virtual:from directory", &fromDir) == B_OK
 				&& message->FindRef("virtual:to directory", &toDir) == B_OK
 				&& message->FindString("name", &name) == B_OK) {
-				entry_ref entry(toDir.vdevice(), toDir.vdirectory(), name);
+				// the item still has the old directory: match it by that
+				entry_ref entry(fromDir.vdevice(), fromDir.vdirectory(), name);
 				MoveItem(&entry, toDir.vdirectory());
 #endif /* APP_VOS */
 			}
