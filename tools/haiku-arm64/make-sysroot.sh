@@ -19,6 +19,10 @@
 # These repositories are for Renku OS only: the packages built here are tested on Renku
 # arm64, and the repositories are never added to a Haiku system.
 # None of this is sent anywhere: only public downloads.
+#
+# RENKU_ARM64_REPO=DIR takes haiku and haiku_devel from DIR/packages instead, for when the
+# website lists packages it doesn't serve: unpack renkuos-arm64-repo.tar from Renku's
+# nightly release (gh release download nightly -R RenkuOS/Source) and point it there.
 set -eu
 
 WORK=$(mkdir -p "${1:-.haiku-arm64}" && cd "${1:-.haiku-arm64}" && pwd)
@@ -29,7 +33,8 @@ say() { printf '\n== %s\n' "$*"; }
 
 # 1. Which Renku build the arm64 repository is at (its page lists the packages)
 say "Renku arm64 repository"
-VERSION=$(curl -fsSL "$REPO/" | grep -oE 'haiku-r1~[a-z0-9]+_hrev[0-9]+_[0-9]+-1-arm64\.hpkg' | head -1 \
+LOCAL=${RENKU_ARM64_REPO:-}
+VERSION=$( { if [ -n "$LOCAL" ]; then ls "$LOCAL/packages"; else curl -fsSL "$REPO/"; fi; } | grep -oE 'haiku-r1~[a-z0-9]+_hrev[0-9]+_[0-9]+-1-arm64\.hpkg' | head -1 \
 	| sed -E 's/^haiku-(.*)-1-arm64\.hpkg$/\1/')
 [ -n "$VERSION" ] || { echo "make-sysroot: can't read the package list at $REPO/" >&2; exit 1; }
 echo "$VERSION"
@@ -88,7 +93,8 @@ P="$WORK/packages"
 mkdir -p "$P"
 for pkg in haiku haiku_devel; do
 	f="$pkg-$VERSION-1-arm64.hpkg"
-	[ -s "$P/$f" ] || curl -fsSL -o "$P/$f" "$REPO/packages/$f"
+	if [ -n "$LOCAL" ]; then cp "$LOCAL/packages/$f" "$P/$f"
+	else [ -s "$P/$f" ] || curl -fsSL -o "$P/$f" "$REPO/packages/$f"; fi
 done
 PORTLIST=$(curl -fsSL "$PORTS/" | grep -oE 'packages/[^"]+\.hpkg' | sed 's|packages/||')
 LIST=""

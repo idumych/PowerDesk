@@ -43,8 +43,20 @@ jobs:
           path: ~/.cache/haiku-arm64
           key: haiku-arm64-sysroot-${{ hashFiles('tools/haiku-arm64/make-sysroot.sh') }}-ubuntu-24.04
 
+      # haiku and haiku_devel from the arm64 repository attached to Renku's nightly
+      # release (the website's arm64 repository has listed packages it didn't serve),
+      # the same build as the nightly image the package is tested on.
+      - name: Renku arm64 system packages
+        run: |
+          mkdir -p ~/renku-repo && cd ~/renku-repo
+          u=https://github.com/RenkuOS/Source/releases/download/nightly
+          curl -fsSLO "$u/renkuos-arm64-repo.tar" -O "$u/renkuos-arm64-repo.tar.sha256"
+          sha256sum -c renkuos-arm64-repo.tar.sha256
+          mkdir x && tar -xf renkuos-arm64-repo.tar -C x
+          ls x/packages | grep -E '^haiku(_devel)?-r1'
+
       - name: Cross toolchain and sysroot
-        run: sh tools/haiku-arm64/make-sysroot.sh ~/.cache/haiku-arm64
+        run: RENKU_ARM64_REPO=~/renku-repo/x sh tools/haiku-arm64/make-sysroot.sh ~/.cache/haiku-arm64
 
       - name: Save cross toolchain and sysroot
         if: ${{ !cancelled() && steps.sysroot.outputs.cache-hit != 'true' && hashFiles('~/.cache/haiku-arm64/env.sh') != '' }}
