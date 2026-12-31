@@ -7,10 +7,10 @@
 look.** It *is* the Deskbar (same signature, settings and translations), so
 `BDeskbar`, tray replicants and the Deskbar preferences keep working.
 
-> **[Download PowerDesk 0.3.0](https://github.com/idumych/PowerDesk/releases/tag/v0.3.0)**
+> **[Download PowerDesk 0.3.1](https://github.com/idumych/PowerDesk/releases/tag/v0.3.1)**
 > for Renku OS (x86_64) and VitruvianOS 0.7 (amd64 and arm64):
-> `pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg`, or
-> `sudo apt install ./powerdesk_0.3.0-1_amd64.deb` (`_arm64.deb` on arm64).
+> `pkgman install ./powerdesk-0.3.1-1-x86_64.hpkg`, or
+> `sudo apt install ./powerdesk_0.3.1-1_amd64.deb` (`_arm64.deb` on arm64).
 > It takes the Deskbar's place from the next login. See [Status](#status) for
 > what was tested. For Renku OS arm64,
 > [0.2.0](https://github.com/idumych/PowerDesk/releases/tag/v0.2.0) is still the
@@ -66,8 +66,13 @@ then the tray (Renku OS nightly, x86_64).
 
 ![PowerDesk with the workspaces widget](docs/screenshots/renku-workspaces.png)
 
-The workspaces widget, four tiles with the current one in its desktop
-colour, and the tooltip over the second.
+The workspaces widget between the apps and the tray: four tiles, the
+current one in its desktop's colour, and the tooltip over the third.
+
+![PowerDesk in a corner with the workspaces widget](docs/screenshots/renku-workspaces-corner.png)
+
+In a corner the workspaces get a row of their own under the logo and the
+tray.
 
 ![PowerDesk in a corner](docs/screenshots/renku-corner.png)
 
@@ -93,7 +98,7 @@ is built from Renku's own Deskbar against Tracker's private API, so it can't
 run on Haiku R1/beta6.
 
 ```sh
-pkgman install ./powerdesk-0.3.0-1-x86_64.hpkg     # arm64: 0.2.0's -arm64.hpkg
+pkgman install ./powerdesk-0.3.1-1-x86_64.hpkg     # arm64: 0.2.0's -arm64.hpkg
 ```
 
 PowerDesk takes the Deskbar's place from the next login (restart). To go
@@ -107,7 +112,7 @@ If PowerDesk was removed some other way and the bar is missing, run
 **VitruvianOS 0.7** (amd64 and arm64):
 
 ```sh
-sudo apt install ./powerdesk_0.3.0-1_amd64.deb     # arm64: _arm64.deb
+sudo apt install ./powerdesk_0.3.1-1_amd64.deb     # arm64: _arm64.deb
 ```
 
 The package links `/system/apps/Deskbar` to PowerDesk, and VitruvianOS's
